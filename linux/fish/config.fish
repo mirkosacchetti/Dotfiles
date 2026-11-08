@@ -29,6 +29,7 @@ alias co="cd ~/Code"
 alias cal="cal -3m" # Start weeks on Monday
 alias gray 'sudo mount -t nfs 192.168.2.8:/media/grey /mnt/gray;cd /mnt/gray'
 alias claudio="claude --dangerously-skip-permissions"
+alias gcl="git clone --depth 1"
 
 # Set Environment Variables
 # NPM
