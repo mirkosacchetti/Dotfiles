@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Timer
+Comment=Start a countdown (7, 90s, 1h30m, then a label) or drive the pomodoro
+Exec=/home/m/Dotfiles/scripts/timer.sh
+Icon=/home/m/Dotfiles/applications/icons/timer.png
+Terminal=false
+Categories=Utility;
+Keywords=countdown;pomodoro;stopwatch;cronometro;timer;
