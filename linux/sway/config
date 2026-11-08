@@ -28,7 +28,7 @@ input * {
     xkb_options compose:ralt,shift:both_capslock
 }
 input  $laptop_keyboard {
-    xkb_options compose:ralt,shift:both_capslock,caps:ctrl_modifier,altwin:swap_alt_win
+    xkb_options shift:both_capslock,caps:ctrl_modifier,altwin:swap_alt_win,local:shift_alt_compose
 }
 # same cursor in sway and GTK apps (the bar): sway defaults to 24, GTK read 32 from gsettings
 seat * xcursor_theme Adwaita 24

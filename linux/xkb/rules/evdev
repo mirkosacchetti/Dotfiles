@@ -1,0 +1,6 @@
+// The system rules plus local options, read by libxkbcommon from
+// ~/.config/xkb (sway). Used in sway's xkb_options.
+! include %S/evdev
+
+! option = symbols
+  local:shift_alt_compose = +local(shift_alt_compose)

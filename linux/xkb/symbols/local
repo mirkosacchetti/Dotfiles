@@ -1,0 +1,8 @@
+// Shift+Alt = Compose, on the ThinkPad's physical Win key: with
+// altwin:swap_alt_win that key is Alt (LWIN keycode). It must come after
+// altwin in xkb_options' effect, which the rules order guarantees: the
+// local section is matched after the included system rules.
+partial modifier_keys
+xkb_symbols "shift_alt_compose" {
+    key <LWIN> { type = "TWO_LEVEL", symbols[1] = [ Alt_L, Multi_key ] };
+};
