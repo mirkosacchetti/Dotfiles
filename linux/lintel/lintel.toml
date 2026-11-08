@@ -223,6 +223,7 @@ spacing = 4
 [[module]]
 name = "title"
 title = "Window"
+side = "center"
 # the scratchpad's icon instead of the window's while a scratchpad window
 # has the focus
 text = "{scratchpad.class|if:󰄷|or:} {sway.title}"
