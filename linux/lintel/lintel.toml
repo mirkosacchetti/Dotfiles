@@ -142,6 +142,16 @@ triggers = ["hover"]
 
 # ---- sources: native ---------------------------------------------------
 
+# Mailer's calendar: its events from a month ago to a year on, each time
+# each falls. Read again when Mailer says the calendar changed
+# (`lintel refresh events`, its [calendar] on_change) and when the
+# clock's card opens
+[[source]]
+name = "events"
+kind = "command"
+command = "mailer events --json --from -40 --days 440"
+triggers = ["refresh", "hover"]
+
 [[source]]
 name = "clock"
 kind = "clock"
@@ -219,6 +229,24 @@ kind = "tray"
 icon_size = 16
 spacing = 4
 
+[[module]]
+name = "mpris"
+title = "Player"
+markup = true
+text = "{mpris.text}"
+max_chars = 60
+info = "{mpris.info}"
+class = "{mpris.class}"
+# middle: the next player (a source, never a play); the next track in
+# the card
+middle = "playerctld shift"
+right = "playerctl play-pause"
+scroll_up = "$S/mpris.sh volume 5%+"
+scroll_down = "$S/mpris.sh volume 5%-"
+hints = [["M 2", "next player"], ["R 3", "play / pause"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Next track", command = "playerctl next" }]
 
 [[module]]
 name = "title"
@@ -240,26 +268,6 @@ hints = [["M 2", "fullscreen"], ["R 3", "float"], ["⇅ 4/5", "focus previous / 
 items = [{ text = "Close the window", command = "swaymsg kill" }]
 
 # ---- modules: right ----------------------------------------------------
-
-[[module]]
-name = "mpris"
-side = "right"
-title = "Player"
-markup = true
-text = "{mpris.text}"
-max_chars = 60
-info = "{mpris.info}"
-class = "{mpris.class}"
-# middle: the next player (a source, never a play); the next track in
-# the card
-middle = "playerctld shift"
-right = "playerctl play-pause"
-scroll_up = "$S/mpris.sh volume 5%+"
-scroll_down = "$S/mpris.sh volume 5%-"
-hints = [["M 2", "next player"], ["R 3", "play / pause"], ["⇅ 4/5", "volume"]]
-
-[[module.buttons]]
-items = [{ text = "Next track", command = "playerctl next" }]
 
 [[module]]
 name = "recording"
@@ -311,6 +319,10 @@ right = "nwg-displays"
 middle = "$S/display.sh next"
 hints = [["M 2", "next screen"], ["R 3", "settings"]]
 
+# the Dell has this machine on one cable and the CachyOS desktop on another
+[[module.buttons]]
+items = [{ text = "Switch input", command = "$S/monitor-input.sh" }]
+
 [[module]]
 name = "brightness"
 side = "right"
@@ -361,6 +373,10 @@ title = "Calendar"
 text = "{clock.text}"
 info = "{clock.info}"
 hints = [["‹ ›", "month"], ["L 1", "today"]]
+# the days with an event of Mailer's calendar are marked, and the month's
+# events listed under the grid; a click on one opens it in Mailer
+events = "events"
+event_click = "mailer event open {id}"
 
 # the system's controls in one card: the power actions under the title,
 # the uptime, the CPU's power profile (the one in use is marked),

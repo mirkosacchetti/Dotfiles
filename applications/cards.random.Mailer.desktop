@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Mailer
+GenericName=Mail client
+Comment=Every account's mail in one list
+Exec=/home/m/.local/bin/mailer %u
+Icon=/home/m/Dotfiles/applications/icons/mailer.png
+Terminal=false
+StartupWMClass=cards.random.Mailer
+SingleMainWindow=true
+Keywords=mail;email;posta;inbox;
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;

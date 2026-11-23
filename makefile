@@ -1,6 +1,6 @@
 # Environments: linux is the base; mac and server reuse its shared configs
 # and override specific apps with their own version (mac/, server/).
-.PHONY: linux mac server font font-mac relink clean-links
+.PHONY: linux plasma mac server font font-mac relink clean-links
 
 # default target follows the OS: `make` does the right thing everywhere
 UNAME := $(shell uname -s)
@@ -25,6 +25,11 @@ linux:
 	stow --verbose --dir=linux --target=$(HOME) --restow Xorg bash npm
 	mkdir -p $(HOME)/.local/share/applications
 	ln -sf $(HOME)/Dotfiles/applications/*.desktop $(HOME)/.local/share/applications/
+
+# the Plasma widgets, on the machine that runs KDE
+plasma:
+	mkdir -p $(HOME)/.local/share/plasma/plasmoids
+	ln -sfn $(HOME)/Dotfiles/plasmoids/* $(HOME)/.local/share/plasma/plasmoids/
 
 mac:
 	# remember to install stow, fzf and ripgrep (brew)!

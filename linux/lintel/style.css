@@ -162,6 +162,16 @@ label { padding: 0; margin: 0; }
 }
 .calendar .day.outside { color: #304860; }
 .calendar .day.today { background-color: #243d56; font-weight: bold; }
+/* a day with an event: a line under its number, in the light blue */
+.calendar .day.event { box-shadow: inset 0 -3px #8bc9eb; }
+.calendar .day.event.outside { box-shadow: inset 0 -3px #304860; }
+/* the month's events under the grid: a line each, where it is under it
+   in the light blue; the ones gone by dimmed */
+.calendar .events { margin-top: 12px; }
+.calendar .events .event { padding: 4px 6px; border-radius: 3px; }
+.calendar .events .event:hover { background-color: #243d56; }
+.calendar .events .event.past .title { color: #4d86b0; }
+.calendar .events .detail { color: #8bc9eb; font-size: 12px; }
 
 /* the tray menus: popovers in the bar's colours */
 popover.tray-menu > contents {

@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "cards.random.monitorinput",
+        "Name": "Monitor input",
+        "Description": "Hands the Dell to the other machine on its inputs",
+        "Icon": "computer-laptop-symbolic",
+        "Category": "Utilities"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
