@@ -16,10 +16,10 @@
 # (jarvis.sh, coder.sh).
 #
 # tmux hands a command to the default shell as one string, which would
-# undo the arguments' quoting (the JSON of --mcp-config, a prompt with
-# newlines), so the session runs this script again, --inside, with the
-# command carried in the environment in bash's own quoting (printf %q),
-# and eval puts it back together exactly.
+# undo the arguments' quoting (a prompt with newlines), so the session
+# runs this script again, --inside, with the command carried in the
+# environment in bash's own quoting (printf %q), and eval puts it back
+# together exactly.
 SCRATCHPAD=/home/m/Dotfiles/scripts/scratchpad-ctl.sh
 
 if [ "$1" = --inside ]; then
