@@ -10,18 +10,18 @@ ICON=/home/m/Dotfiles/applications/icons/timer.png
 
 # "text<TAB>command"
 LINES=()
-case $(lintel get pomodoro | jq -r .state) in
+case $(lintel-bar get pomodoro | jq -r .state) in
     stopped) LINES+=($'Pomodoro: start\tlintel pomodoro start') ;;
     paused) LINES+=($'Pomodoro: resume\tlintel pomodoro resume' $'Pomodoro: skip\tlintel pomodoro skip' $'Pomodoro: stop\tlintel pomodoro stop') ;;
     *) LINES+=($'Pomodoro: pause\tlintel pomodoro pause' $'Pomodoro: skip\tlintel pomodoro skip' $'Pomodoro: stop\tlintel pomodoro stop') ;;
 esac
 while IFS= read -r label; do
-    [[ $label ]] && LINES+=("Stop: $label"$'\t'"lintel timer stop $label")
-done < <(lintel get timer | jq -r '.items[].label')
+    [[ $label ]] && LINES+=("Stop: $label"$'\t'"lintel-bar timer stop $label")
+done < <(lintel-bar get timer | jq -r '.items[].label')
 
 CHOICE=$(for l in "${LINES[@]}"; do
     printf '%s\0icon\x1f%s\n' "${l%%$'\t'*}" "$ICON"
-done | lintel pick timer Timer --text) || exit 0
+done | lintel-bar pick timer Timer --text) || exit 0
 
 for l in "${LINES[@]}"; do
     [[ ${l%%$'\t'*} == "$CHOICE" ]] && exec ${l#*$'\t'}
@@ -30,4 +30,4 @@ done
 # typed: a duration, then the label
 read -r duration label <<< "$CHOICE"
 [[ $duration =~ ^[0-9]+$ ]] && duration+=m
-exec lintel timer "$duration" "${label:-Countdown}"
+exec lintel-bar timer "$duration" "${label:-Countdown}"

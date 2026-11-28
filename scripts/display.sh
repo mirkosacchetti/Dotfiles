@@ -22,5 +22,5 @@ pick=$(swaymsg -t get_outputs | jq -r --arg pick "$(cat "$PICK" 2>/dev/null)" '
     | (if $i == null then . else .[$i:] + .[:$i] end)
     | .[1] // empty')
 echo "$pick" > "$PICK"
-lintel refresh brightness
+lintel-bar refresh brightness
 swaymsg -t send_tick screen-pick > /dev/null

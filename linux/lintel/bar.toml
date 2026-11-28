@@ -1,0 +1,488 @@
+# lintel-bar: the bar, the tray, the launcher and the notifications, event
+# driven. ~/.config/lintel/bar.toml (style.css next to it; the service's
+# own file, lintel.toml, is beside them).
+#
+# Sources give values, modules show them. No source here polls: the
+# native readers run only when a trigger fires (a kernel uevent, a D-Bus
+# signal, a netlink message, a sway event, a `lintel-bar refresh`, or the
+# module's card opening); sway, the sound server and the player are
+# followed on their own events; the clock and the timers wake up exactly
+# when their text changes. See README.md for the module-by-module account.
+
+[bar]
+height = 28
+card_width = 360
+scripts = "/home/m/Dotfiles/scripts"   # $S in the commands
+leave_delay_ms = 150     # a card stays this long after the pointer leaves
+coalesce_ms = 100
+
+[picker]
+width = 560                           # the launcher, the window switcher, `lintel-bar pick`
+rows = 8
+icon_size = 24
+terminal = "alacritty -e"             # for the entries that want one
+scratchpad = "$S/scratchpad-ctl.sh show {id}"   # a scratchpad window, placed the script's way
+
+[notifications]
+# seconds on screen per urgency (defaults 4 and 6); critical stays until closed
+timeout_low = 2
+timeout_normal = 3
+
+[pomodoro]
+work_minutes = 25
+short_break_minutes = 5
+long_break_minutes = 15
+pomodori_until_long = 4
+pomodori_per_session = 10
+display = "minutes"                   # "seconds" shows mm:ss and wakes every second
+on_phase_end = "pw-play --volume 0.5 /home/m/Projects/pomidore/assets/bell.mp3"
+zen = true                            # work phase: the bar away, the notifications held
+
+# ---- sources: listeners (the script itself emits on events) ------------
+
+# sway's IPC read in-process: workspaces, mode and title, and the
+# scratchpad (as a second variable, `scratchpad`)
+[[source]]
+name = "sway"
+kind = "sway"
+initial = '{"workspaces": [], "mode": "default", "title": ""}'
+
+# the player, on playerctld's signals and the sound server's stream events
+[[source]]
+name = "mpris"
+kind = "mpris"
+initial = '{"text": "", "info": "", "class": ""}'
+
+# the default output and input, on the sound server's events
+[[source]]
+name = "audio"
+kind = "audio"
+initial = '{"sink": {"text": "", "info": ""}, "source": {"text": "", "info": ""}}'
+
+# the outputs, on sway's output events and ticks
+[[source]]
+name = "display"
+kind = "display"
+initial = '{"text": "", "info": ""}'
+
+# ---- sources: native readers, run on events --------------------------
+
+# record-toggle.sh starts and stops wf-recorder: it says so (`lintel
+# refresh recording`); the card re-checks in case it crashed
+[[source]]
+name = "recording"
+kind = "command"
+command = "pgrep -x wf-recorder > /dev/null && echo ⏺ || true"
+triggers = ["refresh", "hover"]
+
+# the panel's backlight raises a uevent on every write and is read from
+# sysfs; an external monitor over DDC/CI has no events at all and is read
+# through brightness.sh, only on our own writes (brightness.sh set →
+# refresh), a screen pick (sway tick) and the card opening
+[[source]]
+name = "brightness"
+kind = "brightness"
+command = "$S/brightness.sh status"   # the external monitors, over DDC/CI
+initial = '{"text": "", "info": ""}'
+triggers = ["udev:backlight", "sway:tick,output", "refresh", "hover"]
+
+# gammastep is a user unit: systemd signals its ActiveState; the period
+# and temperature in the card are computed when it opens
+[[source]]
+name = "nightlight"
+kind = "nightlight"
+initial = '{"on": false, "info": ""}'
+triggers = ["dbus:session:org.freedesktop.systemd1:/org/freedesktop/systemd1/unit/gammastep_2eservice", "refresh", "hover"]
+
+# Tailscale's state and Syncthing's user unit; the unit signals its
+# changes, Tailscale is read again when the card opens
+[[source]]
+name = "sync"
+kind = "command"
+command = "$S/sync.sh status"
+initial = '{"tailscale": {"on": false, "info": ""}, "syncthing": {"on": false, "info": ""}}'
+triggers = ["dbus:session:org.freedesktop.systemd1:/org/freedesktop/systemd1/unit/syncthing_2eservice", "refresh", "hover"]
+
+# bluez: Powered, Connected, Battery1.Percentage all come as PropertiesChanged
+[[source]]
+name = "bluetooth"
+kind = "bluetooth"
+initial = '{"text": "", "info": ""}'
+triggers = ["dbus:system:org.bluez:/", "refresh"]
+
+# links, addresses and routes from rtnetlink; iwd's Station.State over
+# D-Bus; the signal strength when the card opens
+[[source]]
+name = "network"
+kind = "network"
+initial = '{"text": "", "info": ""}'
+triggers = ["netlink", "dbus:system:net.connman.iwd:/net/connman/iwd", "hover"]
+
+# the battery: the kernel's uevents (plug, unplug, and capacity steps when
+# the firmware reports them), and UPower's PropertiesChanged (UPower reads
+# sysfs for everyone, the bar only hears about changes); the estimate in
+# the card is fresh when it opens
+[[source]]
+name = "battery"
+kind = "battery"
+initial = '{"text": "", "info": "", "class": ""}'
+triggers = ["udev:power_supply", "dbus:system:org.freedesktop.UPower:/org/freedesktop/UPower/devices/battery_BAT0", "hover"]
+
+[[source]]
+name = "profile"
+kind = "powerprofile"
+initial = '{"profile": ""}'
+triggers = ["dbus:system:org.freedesktop.UPower.PowerProfiles:/org/freedesktop/UPower/PowerProfiles"]
+
+# the uptime only matters when you look at it
+[[source]]
+name = "power-info"
+kind = "command"
+command = "uptime -p | sed 's/^up /Uptime: /'"
+triggers = ["hover"]
+
+# ---- sources: native ---------------------------------------------------
+
+# Mailer's calendar: its events from a month ago to a year on, each time
+# each falls. Read again when Mailer says the calendar changed
+# (`lintel-bar refresh events`, its [calendar] on_change) and when the
+# clock's card opens
+[[source]]
+name = "events"
+kind = "command"
+command = "mailer events --json --from -40 --days 440"
+triggers = ["refresh", "hover"]
+
+[[source]]
+name = "clock"
+kind = "clock"
+format = "%a %d %b %H:%M"
+info_format = "%A %d %B %Y%nWeek %V, day %j"
+
+[[source]]
+name = "pomodoro"
+kind = "pomodoro"
+
+[[source]]
+name = "timer"
+kind = "timer"
+
+# the coding agents, from lintel's service: their summary now and at each
+# change, one JSON line each. The command ends when the service goes (its
+# last line says so) and is started again, as any listener.
+[[source]]
+name = "agents"
+kind = "listen"
+command = "lintel agents follow"
+initial = '{"text": "", "info": "lintel is not running", "class": "down", "active": []}'
+
+# ---- modules: left -----------------------------------------------------
+
+[[module]]
+name = "scratchpad"
+title = "Scratchpad"
+text = "{scratchpad.text}"
+info = "{scratchpad.info}"
+class = "{scratchpad.class}"
+middle = "$S/scratchpad-ctl.sh move"
+right = "$S/scratchpad-ctl.sh toggle"
+card_on_right = true
+scroll_up = "$S/scratchpad-ctl.sh prev"
+scroll_down = "$S/scratchpad-ctl.sh next"
+hints = [["L 1", "show / hide"], ["M 2", "move in / out"], ["⇅ 4/5", "previous / next"]]
+
+[[module.buttons]]
+items = [{ text = "Close the window", command = "$S/scratchpad-ctl.sh close" }]
+
+[[module]]
+name = "workspaces"
+kind = "list"
+items = "sway.workspaces"
+item_text = "{name}"
+item_class = "{focused|if:focused} {urgent|if:urgent} {visible|if:visible}"
+item_click = "swaymsg 'workspace \"{name}\"'"
+
+[[module]]
+name = "mode"
+kind = "label"
+text = "{sway.mode}"
+hide_when = "default"
+
+# the pomodoro while a session runs (stopped, its text is the icon
+# alone); it starts from the Timer launcher entry (timer.sh), like the
+# countdowns. Right click pauses and resumes, middle skips the phase
+[[module]]
+name = "pomodoro"
+kind = "label"
+text = "{pomodoro.text}"
+class = "{pomodoro.class}"
+hide_when = "󰔛"
+middle = "lintel-bar pomodoro skip"
+right = "lintel-bar pomodoro toggle"
+
+# the countdowns, one next to the other, each with its seconds and its
+# label; a right click stops that one. They start from the Timer launcher
+# entry (timer.sh)
+[[module]]
+name = "timer"
+kind = "list"
+items = "timer.items"
+item_text = "󰔟 {text} {label}"
+item_right = "lintel-bar timer stop {label|sh}"
+
+# the StatusNotifier icons (Telegram, blueman ...): left click activates
+# (or opens the menu when the item is only a menu), right click the menu,
+# middle click the secondary action, the wheel scrolls
+[[module]]
+name = "tray"
+kind = "tray"
+icon_size = 16
+spacing = 4
+
+[[module]]
+name = "mpris"
+title = "Player"
+markup = true
+text = "{mpris.text}"
+max_chars = 60
+info = "{mpris.info}"
+class = "{mpris.class}"
+# middle: the next player (a source, never a play); the next track in
+# the card
+middle = "playerctld shift"
+right = "playerctl play-pause"
+scroll_up = "$S/mpris.sh volume 5%+"
+scroll_down = "$S/mpris.sh volume 5%-"
+hints = [["M 2", "next player"], ["R 3", "play / pause"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Next track", command = "playerctl next" }]
+
+[[module]]
+name = "title"
+title = "Window"
+side = "center"
+# the scratchpad's icon instead of the window's while a scratchpad window
+# has the focus
+text = "{scratchpad.class|if:󰄷|or:} {sway.title}"
+hide_when = " "
+max_chars = 60
+info = "{sway.title}"
+right = "$S/float-toggle.sh"
+middle = "swaymsg fullscreen toggle"
+scroll_up = "swaymsg focus prev"
+scroll_down = "swaymsg focus next"
+hints = [["M 2", "fullscreen"], ["R 3", "float"], ["⇅ 4/5", "focus previous / next"]]
+
+[[module.buttons]]
+items = [{ text = "Close the window", command = "swaymsg kill" }]
+
+# ---- modules: right ----------------------------------------------------
+
+# the coding agents, which are not the bar's: lintel's service keeps them
+# and says them to the `agents` source above. A mark and a count for each
+# kind of state there is (! waits for you, ✓ done, ● working, ○ idle), red
+# when one waits for you. The card lists the active ones and starts a new
+# one with lintel-agents, in a project chosen in the picker
+[[module]]
+name = "agents"
+side = "right"
+title = "Agents"
+text = "󰚩 {agents.text}"
+info = "{agents.info}"
+class = "{agents.class}"
+middle = "lintel agents seen all"
+right = "lintel-agents new"
+hints = [["M 2", "all seen"], ["R 3", "new agent"]]
+
+[[module.buttons]]
+label = "New agent"
+items = [
+  { text = "Claude", command = "lintel-agents new claude" },
+  { text = "opencode", command = "lintel-agents new opencode" },
+]
+
+# the dashboard's window (lintel-agents' own): raised when it is open, else started
+[[module.buttons]]
+items = [{ text = "Dashboard", command = "swaymsg '[app_id=\"cards.random.Coordinatore\"] focus' || lintel-dashboard" }]
+
+[module.rows]
+label = "Active"
+items = "agents.active"
+max = 8
+title = "{mark} {project} · {app}"
+detail = "{since}  {what}"
+
+[[module]]
+name = "recording"
+side = "right"
+title = "Recording"
+text = "{recording}"
+info = "wf-recorder is running"
+class = "recording"
+right = "$S/record-toggle.sh"
+hints = [["R 3", "stop"]]
+
+[[module]]
+name = "volume"
+side = "right"
+title = "Audio output"
+text = "{audio.sink.text}"
+info = "{audio.sink.info}"
+right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+middle = "$S/cycle.sh sink"
+scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"
+scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+hints = [["M 2", "next output"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Mixer", command = "pavucontrol" }]
+
+[[module]]
+name = "mic"
+side = "right"
+title = "Audio input"
+text = "{audio.source.text}"
+info = "{audio.source.info}"
+right = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+middle = "$S/cycle.sh source"
+scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 2%+"
+scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 2%-"
+hints = [["M 2", "next input"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Mixer", command = "pavucontrol -t 4" }]
+
+[[module]]
+name = "display"
+side = "right"
+title = "Display"
+text = "{display.text}"
+info = "{display.info}"
+right = "nwg-displays"
+middle = "$S/display.sh next"
+hints = [["M 2", "next screen"], ["R 3", "settings"]]
+
+# the Dell has this machine on one cable and the CachyOS desktop on another
+[[module.buttons]]
+items = [{ text = "Switch input", command = "$S/monitor-input.sh" }]
+
+[[module]]
+name = "brightness"
+side = "right"
+title = "Brightness"
+text = "{brightness.text}"
+info = "{brightness.info}"
+middle = "$S/display.sh next"
+right = "$S/brightness.sh set 40%"
+scroll_up = "$S/brightness.sh set 5%+"
+scroll_down = "$S/brightness.sh set 5%-"
+hints = [["M 2", "next screen"], ["R 3", "reset 40%"], ["⇅ 4/5", "level"]]
+
+[[module]]
+name = "bluetooth"
+side = "right"
+title = "Bluetooth"
+text = "{bluetooth.text}"
+info = "{bluetooth.info}"
+right = "blueman-manager"
+middle = "$S/bluetooth.sh next"
+hints = [["M 2", "next device"], ["R 3", "manager"]]
+
+[[module]]
+name = "network"
+side = "right"
+title = "Network"
+text = "{network.text}"
+info = "{network.info}"
+right = "alacritty --class impala -e impala"
+hints = [["R 3", "impala"]]
+
+[[module]]
+name = "battery"
+side = "right"
+title = "Battery"
+text = "{battery.text}"
+info = "{battery.info}"
+class = "{battery.class}"
+
+# the date and time; the card carries the month's calendar (the old deca
+# window, rebuilt inside): ‹ and › or a scroll change the month, the month
+# name returns to today, q or Escape closes
+[[module]]
+name = "clock"
+kind = "calendar"
+side = "right"
+title = "Calendar"
+text = "{clock.text}"
+info = "{clock.info}"
+hints = [["‹ ›", "month"], ["L 1", "today"]]
+# the days with an event of Mailer's calendar are marked, and the month's
+# events listed under the grid; a click on one opens it in Mailer
+events = "events"
+event_click = "mailer event open {id}"
+
+# the system's controls in one card: the power actions under the title,
+# the uptime, the CPU's power profile (the one in use is marked),
+# switches for Tailscale, Syncthing, the night light and zen, and the
+# last five notifications
+[[module]]
+name = "controls"
+side = "right"
+title = "Control System"
+text = ""
+info = "{power-info}"
+
+[[module.buttons]]
+top = true
+items = [
+  { text = "󰍃 Logout", command = "swaymsg exit" },
+  { text = "󰌾 Lock", command = "swaylock" },
+  { text = "󰤄 Suspend", command = "systemctl suspend" },
+  { text = "󰜉 Reboot", command = "systemctl reboot" },
+  { text = "󰐥 Off", command = "systemctl poweroff" },
+]
+
+[[module.buttons]]
+label = "Power profile"
+state = "{profile.profile}"
+items = [
+  { text = " Saver", value = "power-saver", command = "powerprofilesctl set power-saver" },
+  { text = " Balanced", value = "balanced", command = "powerprofilesctl set balanced" },
+  { text = " Performance", value = "performance", command = "powerprofilesctl set performance" },
+]
+
+[[module.toggles]]
+label = "Tailscale"
+detail = "{sync.tailscale.info}"
+state = "{sync.tailscale.on}"
+on = "$S/sync.sh tailscale on"
+off = "$S/sync.sh tailscale off"
+
+[[module.toggles]]
+label = "Syncthing"
+detail = "{sync.syncthing.info}"
+state = "{sync.syncthing.on}"
+on = "$S/sync.sh syncthing on"
+off = "$S/sync.sh syncthing off"
+
+[[module.toggles]]
+label = "Night light"
+detail = "{nightlight.info}"
+state = "{nightlight.on}"
+on = "systemctl --user start gammastep.service"
+off = "systemctl --user stop gammastep.service"
+
+[[module.toggles]]
+label = "Zen"
+detail = "{zen.info}"
+state = "{zen.active}"
+on = "lintel-bar zen on"
+off = "lintel-bar zen off"
+
+[module.rows]
+label = "Notifications"
+items = "notifications.recent"
+max = 5
+title = "{clock}  {app}"
+detail = "{text}"

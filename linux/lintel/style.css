@@ -181,11 +181,11 @@ popover.tray-menu > contents {
   padding: 4px 0;
 }
 popover.tray-menu modelbutton { padding: 4px 12px; min-height: 0; }
-popover.tray-menu modelbutton:hover { background-color: #4d86b0; }
+popover.tray-menu modelbutton:hover { background-color: #304860; }
 popover.tray-menu modelbutton:disabled label { color: #7f93a3; }
 popover.tray-menu separator { background-color: #4d86b0; min-height: 1px; margin: 4px 0; }
 
-/* the picker: the launcher, the window switcher, `lintel pick` */
+/* the picker: the launcher, the window switcher, `lintel-bar pick` */
 .picker {
   background-color: #16242d;
   border: 1px solid #d6e2ee;
@@ -196,7 +196,7 @@ popover.tray-menu separator { background-color: #4d86b0; min-height: 1px; margin
 .picker .prompt { font-weight: bold; color: #8bc9eb; padding: 6px 0 6px 8px; }
 .picker entry { font-weight: bold; padding: 6px 8px; }
 .picker .row { padding: 4px 8px; border-radius: 4px; min-height: 24px; }
-.picker .row.selected { background-color: #243d56; }
+.picker .row.selected { background-color: #304860; }
 /* the hover shows as the selection, since it moves it */
 .picker .row .detail { color: #8bc9eb; font-size: 12px; margin-left: 8px; }
 /* an app's open window, under the app */

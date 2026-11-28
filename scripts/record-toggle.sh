@@ -5,7 +5,7 @@
 if pgrep -x wf-recorder >/dev/null; then
   pkill -INT -x wf-recorder
   sleep 0.3
-  lintel refresh recording
+  lintel-bar refresh recording
   notify-send -u low "Recording" "Stopped, video saved in ~/Videos"
 else
   SELECTION=$(slurp 2>/dev/null)
@@ -13,5 +13,5 @@ else
   mkdir -p "$HOME/Videos"
   wf-recorder -g "$SELECTION" -f "$HOME/Videos/screencast-$(date +%Y%m%d-%H%M%S).mp4" &
   sleep 0.3
-  lintel refresh recording
+  lintel-bar refresh recording
 fi

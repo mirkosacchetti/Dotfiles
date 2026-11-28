@@ -87,7 +87,7 @@ password_cmd = "secret-tool lookup service mailer account aruba"
 
 # lintel's calendar reads the events again when they change
 [calendar]
-on_change = "lintel refresh events"
+on_change = "lintel-bar refresh events"
 
 # Keys of my own, beside the defaults, as a browser has them: the tab
 # shown closed, a new message begun. They hold everywhere, the editor

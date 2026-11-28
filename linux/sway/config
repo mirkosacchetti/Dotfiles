@@ -11,7 +11,7 @@ set $alt Mod1
 floating_modifier $mod normal
 tiling_drag disabled
 focus_follows_mouse no
-set $menu /home/m/.local/bin/lintel launch
+set $menu /home/m/.local/bin/lintel-bar launch
 set $term alacritty
 set $browser chromium
 
@@ -78,11 +78,12 @@ bindsym button7 nop
 bindsym $mod+Return exec $term
 bindsym $mod+g exec $browser
 bindsym $mod+space exec $menu
+bindsym $mod+shift+space exec /home/m/.local/bin/lintel-bar windows
 # modifier-only chord, either press order; --release so $mod+control+<key> combos keep working
-# bindsym --release $mod+Control_L exec /home/m/.local/bin/lintel windows
-# bindsym --release control+Super_L exec /home/m/.local/bin/lintel windows
+# bindsym --release $mod+Control_L exec /home/m/.local/bin/lintel-bar windows
+# bindsym --release control+Super_L exec /home/m/.local/bin/lintel-bar windows
 # laptop CapsLock is caps:ctrl_modifier: Control modifier but Caps_Lock keysym
-#bindsym --release $mod+Caps_Lock exec /home/m/.local/bin/lintel windows
+#bindsym --release $mod+Caps_Lock exec /home/m/.local/bin/lintel-bar windows
 # omarchy-style app launches
 bindsym $mod+shift+f exec nautilus
 bindsym $mod+shift+n exec $term -e nvim
@@ -110,10 +111,10 @@ bindsym $mod+grave exec nautilus
 ###########
 ### workspaces
 ###########
+set $ws_ai A
 set $ws_docs 4
 set $ws_office 5
 set $ws_stuff 6
-set $ws_ai 7
 set $ws_media 8
 set $ws_mail 9
 set $ws_main "󰟢"
@@ -124,7 +125,7 @@ bindsym $mod+3 workspace number 3
 bindsym $mod+4 workspace number 4
 bindsym $mod+5 workspace number 5
 bindsym $mod+6 workspace number 6
-bindsym $mod+7 workspace number 7
+bindsym $mod+7 workspace $wx_ai
 bindsym $mod+8 workspace number 8
 bindsym $mod+9 workspace $ws_mail
 bindsym $mod+0 workspace $ws_main
@@ -147,7 +148,7 @@ bindsym $mod+s layout toggle splitv splith
 bindsym $mod+d layout toggle stacking tabbed
 bindsym $mod+f fullscreen toggle
 
-bindsym $mod+z exec /home/m/.local/bin/lintel zen toggle
+bindsym $mod+z exec /home/m/.local/bin/lintel-bar zen toggle
 bindsym $mod+x resize shrink height 10 px or 10 ppt
 bindsym $mod+c resize grow height 10 px or 10 ppt
 bindsym $mod+v resize grow width 10 px or 10 ppt
@@ -196,6 +197,7 @@ bindsym $mod+control+7 move container to workspace number 7
 bindsym $mod+control+8 move container to workspace number 8
 bindsym $mod+control+9 move container to workspace $ws_mail
 bindsym $mod+control+0 move container to workspace $ws_main
+bindsym $mod+control+a move container to workspace $ws_ai
 
 ###########  
 ### windows
@@ -207,6 +209,9 @@ assign [app_id="cards.random.Mailer"] workspace $ws_mail
 assign [app_id="com.transmissionbt*"] workspace $ws_stuff
 assign [app_id="beekeeper-studio"] workspace $ws_stuff
 assign [app_id="sublime_merge"] workspace $ws_stuff
+assign [app_id="cards.random.Coordinatore"] workspace A
+# the agents' workspace (lintel's [projects] workspace): tabbed, every window that comes
+for_window [workspace="^A$" tiling] layout tabbed
 # only while still tiling, like the scratchpad rule below: a reload must not
 # resize them again
 # default_floating_border only covers windows that map floating: one made
@@ -261,8 +266,10 @@ set $purple               #8bc9eb
 ###########  
 ### bar
 ###########  
-# lintel (~/Projects/lintel, config in linux/lintel, the lintel user
-# service): one bar per output, it follows hotplugs by itself. The exec
+# lintel-bar (~/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml,
+# the lintel-bar user service): one bar per output, it follows hotplugs by
+# itself. (The agents' service, lintel, is enabled in the user manager and
+# starts with the session, whatever sway does.) The exec
 # below only runs when sway starts: it imports the compositor's sockets
 # and the session type into the manager's and D-Bus's environment first,
 # synchronously — so whatever they start gets them (without
@@ -273,8 +280,8 @@ set $purple               #8bc9eb
 # pre-session attempts may have left (tolerated: a fresh session has
 # nothing to clear) and starts the service. exec_always just makes sure
 # it runs after a reload too, where starting an active service is a no-op.
-exec sh -c 'dbus-update-activation-environment --systemd SWAYSOCK WAYLAND_DISPLAY XDG_SESSION_TYPE && { systemctl --user reset-failed lintel.service || true; } && systemctl --user start lintel.service'
-exec_always systemctl --user start lintel.service
+exec sh -c 'dbus-update-activation-environment --systemd SWAYSOCK WAYLAND_DISPLAY XDG_SESSION_TYPE && { systemctl --user reset-failed lintel-bar.service || true; } && systemctl --user start lintel-bar.service'
+exec_always systemctl --user start lintel-bar.service
 
 ###########  
 ### apps
@@ -290,9 +297,9 @@ exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
 bindsym $mod+control+v exec /home/m/Dotfiles/scripts/clipboard-picker.sh
 # omarchy-style notification controls: dismiss / dismiss all / invoke / history replay / DND
-bindsym $mod+shift+comma exec /home/m/.local/bin/lintel notifications close
-bindsym $mod+shift+control+comma exec /home/m/.local/bin/lintel notifications close-all
-bindsym $mod+alt+comma exec /home/m/.local/bin/lintel notifications action
-bindsym $mod+shift+alt+comma exec /home/m/.local/bin/lintel notifications pop
-bindsym $mod+control+alt+comma exec /home/m/.local/bin/lintel notifications toggle
+bindsym $mod+shift+comma exec /home/m/.local/bin/lintel-bar notifications close
+bindsym $mod+shift+control+comma exec /home/m/.local/bin/lintel-bar notifications close-all
+bindsym $mod+alt+comma exec /home/m/.local/bin/lintel-bar notifications action
+bindsym $mod+shift+alt+comma exec /home/m/.local/bin/lintel-bar notifications pop
+bindsym $mod+control+alt+comma exec /home/m/.local/bin/lintel-bar notifications toggle
 

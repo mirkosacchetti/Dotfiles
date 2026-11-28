@@ -37,7 +37,7 @@ case $1 in
     next)
         # the second of the list, which starts with the current one
         devices | awk 'NR == 2 { print $1 }' > "$PICK"
-        lintel refresh bluetooth
+        lintel-bar refresh bluetooth
         ;;
     *) echo "usage: ${0##*/} info|next" >&2; exit 1 ;;
 esac

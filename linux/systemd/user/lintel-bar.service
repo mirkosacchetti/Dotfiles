@@ -1,0 +1,16 @@
+# The bar (~/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml): one window per
+# output, follows hotplugs by itself. sway starts the service from its
+# config, after importing its own sockets into the manager's environment,
+# so the bar never races the session's startup; the service brings it
+# back if it dies, and SIGTERM makes it close its listener scripts.
+# PATH: the mouse commands need lintel-bar itself (~/.local/bin) and the
+# usual tools. It needs nothing of the lintel service to run: the module
+# that shows the agents waits for it.
+[Unit]
+Description=lintel-bar, the bar
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/lintel-bar
+Restart=on-failure
+RestartSec=1

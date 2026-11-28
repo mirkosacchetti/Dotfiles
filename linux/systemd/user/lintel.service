@@ -1,15 +1,19 @@
-# The bar (~/Projects/lintel, config in linux/lintel): one window per
-# output, follows hotplugs by itself. sway starts the service from its
-# config, after importing its own sockets into the manager's environment,
-# so the bar never races the session's startup; the service brings it
-# back if it dies, and SIGTERM makes it close its listener scripts.
-# PATH: the mouse commands need lintel itself (~/.local/bin) and the
-# usual tools.
+# lintel as a user service: the coding agents' registry, their projects and
+# the stream of their events, on $XDG_RUNTIME_DIR/lintel.sock. Always on,
+# and nobody's child: the bar and the dashboard come and go, the agents'
+# states stay.
+#   systemctl --user enable --now lintel
+# "Open" on a notification focuses the agent's terminal through sway, whose
+# socket is found in the runtime directory when the unit's environment has
+# no SWAYSOCK. PATH: tmux, swaymsg, opencode and the usual tools.
 [Unit]
-Description=lintel
+Description=lintel, the service of the coding agents
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=%h/.local/bin/lintel
 Restart=on-failure
 RestartSec=1
+
+[Install]
+WantedBy=default.target

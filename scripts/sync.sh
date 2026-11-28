@@ -42,4 +42,4 @@ syncthing:on) run systemctl --user enable --now syncthing.service ;;
 syncthing:off) run systemctl --user disable --now syncthing.service ;;
 *) echo "usage: ${0##*/} status | tailscale|syncthing on|off" >&2; exit 1 ;;
 esac
-[[ $1 == status ]] || lintel refresh sync
+[[ $1 == status ]] || lintel-bar refresh sync

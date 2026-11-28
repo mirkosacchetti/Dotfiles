@@ -150,7 +150,7 @@ case $1 in
             (( new < 0 )) && new=0
             ddc_set "$(ddc_bus "$name" "$model" "$serial")" "$new"
         fi
-        lintel refresh brightness
+        lintel-bar refresh brightness
         ;;
     *) echo "usage: ${0##*/} status|info|set ARG" >&2; exit 1 ;;
 esac
