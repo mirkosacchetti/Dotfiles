@@ -122,8 +122,18 @@ label { padding: 0; margin: 0; }
 /* the card's rows from an array (the latest notifications), under the
    switches: a line, and a smaller one under it */
 .card .rows { margin-top: 16px; }
+.card .rows .section + .section { margin-top: 12px; }
 .card .rows .row { padding: 4px 0; }
 .card .rows .detail { color: #8bc9eb; font-size: 12px; }
+/* a row with a meter: a thin bar between its two lines, filled to what
+   is used of an allowance; in red when the row is `alert` (nearly full) */
+.card .rows .meter { margin: 4px 0 3px; }
+.card .rows .meter trough { min-height: 4px; border: none; border-radius: 2px; background-color: #243d56; }
+.card .rows .meter progress { min-height: 4px; border: none; border-radius: 2px; background-color: #4d86b0; }
+.card .rows .row.alert .meter progress { background-color: #bf616a; }
+/* a row that names what the ones under it are of (a provider and its
+   plan): apart from the rows before it */
+.card .rows .row.provider:not(:first-child) { margin-top: 12px; }
 /* the mouse actions: small, in blue, the button as a badge, two per row */
 .hints { margin-top: 12px; }
 .hints label { font-size: 11px; color: #8bc9eb; }

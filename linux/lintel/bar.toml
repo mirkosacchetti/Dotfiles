@@ -167,14 +167,16 @@ kind = "pomodoro"
 name = "timer"
 kind = "timer"
 
-# the coding agents, from lintel's service: their summary now and at each
-# change, one JSON line each. The command ends when the service goes (its
-# last line says so) and is started again, as any listener.
+# AI Providers Meter: what is used of the subscriptions the coding agents
+# run on (Anthropic, Codex, Ollama Cloud, Kimi, Z.ai), only those there is
+# one of on this machine. Asked when the card opens, and not again within
+# a minute; usage.py and its collectors (usage_NAME.py) say how
 [[source]]
-name = "agents"
-kind = "listen"
-command = "lintel agents follow"
-initial = '{"text": "", "info": "lintel is not running", "class": "down", "active": []}'
+name = "usage"
+kind = "command"
+command = "$S/usage.py"
+initial = '{"rows": []}'
+triggers = ["hover", "refresh"]
 
 # ---- modules: left -----------------------------------------------------
 
@@ -279,39 +281,22 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 
 # ---- modules: right ----------------------------------------------------
 
-# the coding agents, which are not the bar's: lintel's service keeps them
-# and says them to the `agents` source above. A mark and a count for each
-# kind of state there is (! waits for you, ✓ done, ● working, ○ idle), red
-# when one waits for you. The card lists the active ones and starts a new
-# one with lintel-agents, in a project chosen in the picker
+# AI Providers Meter (the `usage` source above): in the card, under each
+# provider's name and plan, a meter for each of its limits, filled to what
+# is used of it and red from 90%, and under it when it starts again. Only
+# the providers with a subscription are there
 [[module]]
-name = "agents"
+name = "providers"
 side = "right"
-title = "Agents"
-text = "󰚩 {agents.text}"
-info = "{agents.info}"
-class = "{agents.class}"
-middle = "lintel agents seen all"
-right = "lintel-agents new"
-hints = [["M 2", "all seen"], ["R 3", "new agent"]]
-
-[[module.buttons]]
-label = "New agent"
-items = [
-  { text = "Claude", command = "lintel-agents new claude" },
-  { text = "opencode", command = "lintel-agents new opencode" },
-]
-
-# the dashboard's window (lintel-agents' own): raised when it is open, else started
-[[module.buttons]]
-items = [{ text = "Dashboard", command = "swaymsg '[app_id=\"cards.random.Coordinatore\"] focus' || lintel-dashboard" }]
+title = "AI Providers Meter"
+text = "󰚩"
 
 [module.rows]
-label = "Active"
-items = "agents.active"
-max = 8
-title = "{mark} {project} · {app}"
-detail = "{since}  {what}"
+items = "usage.rows"
+title = "{title}"
+detail = "{detail}"
+meter = "{percent}"
+class = "{class}"
 
 [[module]]
 name = "recording"
