@@ -25,13 +25,15 @@ local on_attach = function(client, bufnr)
     client.server_capabilities.semanticTokensProvider = nil
 end
 
-vim.lsp.enable('ocamllsp')
+-- vim.lsp.enable('ocamllsp')
 
-vim.lsp.config('fish-lsp', {
-    on_attach = on_attach,
-    capabilities = capabilities,
-})
-vim.lsp.enable('fish-lsp')
+if vim.fn.executable('fish-lsp') == 1 then
+    vim.lsp.config('fish_lsp', {
+        on_attach = on_attach,
+        capabilities = capabilities,
+    })
+    vim.lsp.enable('fish_lsp')
+end
 
 
 -- npm i -g vscode-langservers-extracted
@@ -93,19 +95,19 @@ vim.lsp.config('vue_ls', vue_ls_config)
 vim.lsp.config('ts_ls', ts_ls_config)
 vim.lsp.enable({'ts_ls', 'vue_ls'})
 
-vim.lsp.enable('rust_analyzer')
 vim.lsp.config('rust_analyzer', {
     on_attach = on_attach,
     capabilities = capabilities,
     filetypes = { "rust" },
     settings = {
-        ['rust_analyzer'] = {
+        ['rust-analyzer'] = {
             cargo = {
                 allFeatures = true,
             },
         },
     },
 })
+vim.lsp.enable('rust_analyzer')
 
 -- npm install -g pyright
 vim.lsp.enable('pyright')
