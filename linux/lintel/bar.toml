@@ -25,8 +25,8 @@ scratchpad = "$S/scratchpad-ctl.sh show {id}"   # a scratchpad window, placed th
 
 [notifications]
 # seconds on screen per urgency (defaults 4 and 6); critical stays until closed
-timeout_low = 2
-timeout_normal = 3
+timeout_low = 3
+timeout_normal = 4
 
 [pomodoro]
 work_minutes = 25
