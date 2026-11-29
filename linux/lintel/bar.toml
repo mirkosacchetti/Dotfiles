@@ -178,6 +178,15 @@ command = "$S/usage.py"
 initial = '{"rows": []}'
 triggers = ["hover", "refresh"]
 
+# The coding agents' summary, as lintel's service says it now and at each
+# change: here for `asks` alone, the requests of the projects' designers
+# that wait for an answer (the AI logo below is red while there is one)
+[[source]]
+name = "agents"
+kind = "listen"
+command = "lintel agents follow"
+initial = '{"asks": 0}'
+
 # ---- modules: left -----------------------------------------------------
 
 [[module]]
@@ -290,6 +299,7 @@ name = "providers"
 side = "right"
 title = "AI Providers Meter"
 text = "󰚩"
+class = "{agents.asks|if:urgent}"   # red while a designer's ask is open
 
 [module.rows]
 items = "usage.rows"
