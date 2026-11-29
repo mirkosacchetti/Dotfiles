@@ -206,10 +206,12 @@ hints = [["L 1", "show / hide"], ["M 2", "move in / out"], ["⇅ 4/5", "previous
 [[module.buttons]]
 items = [{ text = "Close the window", command = "$S/scratchpad-ctl.sh close" }]
 
+# each output's bar lists the workspaces on that output
 [[module]]
 name = "workspaces"
 kind = "list"
 items = "sway.workspaces"
+per_output = "output"
 item_text = "{name}"
 item_class = "{focused|if:focused} {urgent|if:urgent} {visible|if:visible}"
 item_click = "swaymsg 'workspace \"{name}\"'"
