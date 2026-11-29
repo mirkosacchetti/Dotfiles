@@ -213,6 +213,11 @@ popover.tray-menu separator { background-color: #4d86b0; min-height: 1px; margin
 .picker .row.selected { background-color: #304860; }
 /* the hover shows as the selection, since it moves it */
 .picker .row .detail { color: #8bc9eb; font-size: 12px; margin-left: 8px; }
+/* a line shown whole (the notifications' history): the icon, the
+   label (`.title`) and the detail under it, wrapped; the detail has no
+   margin of a detail beside the label */
+.picker .row.whole { padding: 6px 8px; }
+.picker .row.whole .detail { margin-left: 0; }
 /* an app's open window, under the app */
 .picker .row.child { margin-left: 32px; }
 .picker .row.child label { font-size: 13px; }
