@@ -210,8 +210,6 @@ assign [app_id="com.transmissionbt*"] workspace $ws_stuff
 assign [app_id="beekeeper-studio"] workspace $ws_stuff
 assign [app_id="sublime_merge"] workspace $ws_stuff
 assign [app_id="cards.random.Coordinatore"] workspace A
-# the agents' workspace (lintel's [projects] workspace): tabbed, every window that comes
-for_window [workspace="^A$" tiling] layout tabbed
 # only while still tiling, like the scratchpad rule below: a reload must not
 # resize them again
 # default_floating_border only covers windows that map floating: one made
