@@ -179,8 +179,9 @@ initial = '{"rows": []}'
 triggers = ["hover", "refresh"]
 
 # The coding agents' summary, as lintel's service says it now and at each
-# change: here for `asks` alone, the requests of the projects' designers
-# that wait for an answer (the AI logo below is red while there is one)
+# change: its counts colour the AI logo below (`asks`, the requests of
+# the projects' designers that wait for an answer; `blocked`, `working`,
+# `starting`); followed, never polled
 [[source]]
 name = "agents"
 kind = "listen"
@@ -299,7 +300,9 @@ name = "providers"
 side = "right"
 title = "AI Providers Meter"
 text = "󰚩"
-class = "{agents.asks|if:urgent}"   # red while a designer's ask is open
+# red while something waits for you (a designer's ask, an agent stopped
+# on a permission or a question), lit while an agent works, else dim
+class = "{agents.asks|if:urgent} {agents.blocked|if:urgent} {agents.working|if:working} {agents.starting|if:working}"
 
 [module.rows]
 items = "usage.rows"

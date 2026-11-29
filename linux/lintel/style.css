@@ -65,6 +65,10 @@ label { padding: 0; margin: 0; }
 
 /* red only for states that need attention */
 .recording label, .critical label, .urgent label { color: #bf616a; }
+/* the AI logo is dim while no agent works; its colour changes slowly, so
+   the moment between one turn and the next does not blink */
+.providers label { transition: color 2s; }
+.providers:not(.working):not(.urgent) label { color: #7f93a3; }
 
 /* the card under the hovered module */
 .card {
