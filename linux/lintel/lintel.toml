@@ -5,8 +5,6 @@
 
 [projects]
 # roots = ["~/Projects"]
-# the sway workspace the agents' terminals (their tmux sessions) are on
-workspace = "A"
 
 [agents]
 # a notification when an agent needs you, is done or is lost; its "Open"
