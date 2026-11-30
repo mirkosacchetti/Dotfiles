@@ -169,8 +169,10 @@ kind = "timer"
 
 # AI Providers Meter: what is used of the subscriptions the coding agents
 # run on (Anthropic, Codex, Ollama Cloud, Kimi, Z.ai), only those there is
-# one of on this machine. Asked when the card opens, and not again within
-# a minute; usage.py and its collectors (usage_NAME.py) say how
+# one of on this machine. Asked when the card opens (not again within a
+# minute) and every ten minutes, so that the card knows each limit's pace
+# and says when it would end at it; usage.py and its collectors
+# (usage_NAME.py) say how
 [[source]]
 name = "usage"
 kind = "command"
