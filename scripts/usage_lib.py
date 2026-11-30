@@ -115,6 +115,9 @@ class Answer:
     limits: list
     # the plan as the service names it; "" when it names none
     plan: str = ""
+    # A reading without a known cap must not be drawn as a percentage.
+    summary: str = ""
+    detail: str = ""
 
 
 @dataclass
@@ -136,6 +139,8 @@ class Record:
     fetched: int = 0
     # the samples kept of this sign-in, oldest first (see `sample`)
     samples: list = field(default_factory=list, repr=False)
+    summary: str = ""
+    detail: str = ""
 
     @property
     def subscribed(self):
@@ -191,7 +196,8 @@ def collect(provider, force=False):
             _with(record, kept)
             record.stale, record.status = True, str(why)
         return record
-    now = {"fetched": int(time.time()), "plan": answer.plan or (kept or {}).get("plan", ""), "limits": [asdict(l) for l in answer.limits]}
+    now = {"fetched": int(time.time()), "plan": answer.plan or (kept or {}).get("plan", ""), "limits": [asdict(l) for l in answer.limits],
+           "summary": answer.summary, "detail": answer.detail}
     cache.write(now)
     record.samples = cache.add_sample(now["fetched"], answer.limits)
     return _with(record, now)
@@ -201,6 +207,7 @@ def _with(record, kept):
     record.limits = [Limit(**l) for l in kept["limits"]]
     record.plan = kept.get("plan") or record.plan
     record.fetched = kept["fetched"]
+    record.summary, record.detail = kept.get("summary", ""), kept.get("detail", "")
     return record
 
 
@@ -283,7 +290,8 @@ class _Cache:
             if limit.resets_at and datetime.fromisoformat(limit.resets_at) <= now:
                 limit.percent, limit.resets_at, limit.used, limit.note = 0.0, "", "", ""
                 limit.amount = None if limit.amount is None else 0.0
-        return {"fetched": fetched, "plan": str(kept.get("plan") or ""), "limits": [asdict(l) for l in limits]}
+        return {"fetched": fetched, "plan": str(kept.get("plan") or ""), "limits": [asdict(l) for l in limits],
+                "summary": str(kept.get("summary") or ""), "detail": str(kept.get("detail") or "")}
 
     def write(self, answer):
         _write_private(self.path, answer)  # failed: the next opening asks again

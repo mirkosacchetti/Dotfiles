@@ -55,7 +55,7 @@ anyway).
     usage.py [--force] [--all] [PROVIDER ...]
         --all       every provider's record too: configured or not,
                     subscribed or not, and why
-        PROVIDER    anthropic, ollama, codex, kimi, zai
+        PROVIDER    anthropic, openai, ollama, codex, kimi, zai
 """
 
 import json
@@ -73,11 +73,12 @@ import usage_anthropic
 import usage_codex
 import usage_kimi
 import usage_ollama
+import usage_openai
 import usage_zai
 from usage_lib import Record, collect, described, sample
 
 # in the order they are shown
-PROVIDERS = [usage_anthropic, usage_codex, usage_ollama, usage_kimi, usage_zai]
+PROVIDERS = [usage_anthropic, usage_openai, usage_codex, usage_ollama, usage_kimi, usage_zai]
 # from here a limit is nearly spent: its meter in red
 ALERT = 90
 # the span of samples a pace is measured over, and the least that gives
@@ -305,9 +306,21 @@ def rows_of(record, now):
         since = datetime.fromtimestamp(record.fetched).astimezone().strftime("%H:%M" if now.timestamp() - record.fetched < 86400 else "%-d %b %H:%M")
         heading.append(f"as of {since} ({record.status})")
     rows = [{"title": " · ".join(filter(None, heading)), "percent": "", "detail": "", "class": "provider"}]
+    link = {
+        "openai": "https://chatgpt.com/settings/usage",
+        "codex": "https://chatgpt.com/codex/settings/usage",
+        "anthropic": "https://claude.ai/settings/usage",
+        "ollama": "https://ollama.com/settings",
+    }.get(record.id)
+    if link:
+        rows[0]["link"] = link
+    if record.id == "openai" and not record.limits:
+        rows[0]["detail"] = "Plan limits: see ChatGPT usage ↗"
     samples = measured(record)
     rows += [limit_row(limit, samples, now, record.stale) for limit in record.limits]
-    if not record.limits:
+    if record.summary:
+        rows.append({"title": record.summary, "percent": "", "detail": record.detail, "class": ""})
+    elif not record.limits:
         rows.append({"title": record.status or "no limits known yet", "percent": "", "detail": "", "class": ""})
     return rows
 
@@ -336,6 +349,9 @@ def main(args):
     with ThreadPoolExecutor(len(providers)) as pool:
         records = list(pool.map(lambda p: asked(p, force), providers))
     shown = [r for r in records if r.subscribed]
+    if any(r.id == "codex" and r.limits for r in shown):
+        # the same ChatGPT plan: Codex's meters say it, OpenCode's tokens are no more
+        shown = [r for r in shown if r.id != "openai"]
     rows = [row for record in shown for row in rows_of(record, now)]
     worst = max((r["percent"] for r in rows if isinstance(r["percent"], int)), default=0)
     out = {"rows": rows, "shown": [r.id for r in shown], "worst": worst, "class": "alert" if worst >= ALERT else ""}
