@@ -29,7 +29,7 @@ sys.dont_write_bytecode = True
 from usage_lib import Answer, Credential, Failed, Limit, main, moment, number, percent, read_json
 
 ID = "codex"
-NAME = "Codex"
+NAME = "ChatGPT"
 # an answer stands this long: asking starts a program
 TTL = 300
 # how long each of Codex's answers is waited for
