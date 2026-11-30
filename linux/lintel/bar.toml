@@ -312,6 +312,7 @@ class = "{agents.asks|if:urgent} {agents.blocked|if:urgent} {agents.working|if:w
 items = "usage.rows"
 title = "{title}"
 detail = "{detail}"
+aside = "{reset}"
 meter = "{percent}"
 class = "{class}"
 

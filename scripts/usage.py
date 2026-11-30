@@ -9,13 +9,14 @@ limits, with the percent for its meter, when it starts again, and `alert`
 as its class when it is nearly spent:
 
     {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
-              {"title": "Weekly · 69%", "percent": 69, "detail": "resets Fri 04:59 · runs out Wed 20:40", "class": ""},
-              {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "resets 1 Jan", "class": ""},
+              {"title": "Weekly · 69%", "percent": 69, "detail": "until Wed 20:40", "reset": "reset Fri 04:59", "class": ""},
+              {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "", "reset": "reset 1 Jan", "class": ""},
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-A row says its moments one way: "resets Fri 05:00 · runs out Tue 02:40".
-It runs out at this pace when it is not spent yet and that comes before
+A row says its moments one way: "until Tue 02:40" in its detail, on the
+left, and "reset Fri 05:00" in its `reset`, which the card puts at the
+right of the same line. It runs out at this pace when it is not spent yet and that comes before
 it resets (or within 60 days, HORIZON, with no reset known); each moment
 alone, as `when` says it, so that the row fits the card. A moment that
 has passed is "now", but an end from a measure the card shows as old
@@ -124,10 +125,10 @@ def at_or_now(at, now):
 
 def moments(limit, samples, now, old=False):
     """When a limit runs out at this pace, if that comes before it resets,
-    first when it resets: "resets Fri 05:00", "runs out Tue 02:40", either
-    alone when the other is not known."""
+    and when it resets: ("until Tue 02:40", "reset Fri 05:00"), each ""
+    when it is not known."""
     resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
-    return ([f"resets {at_or_now(resets, now)}"] if resets else []) + ([f"runs out {at_or_now(end, now)}"] if end else [])
+    return (f"until {at_or_now(end, now)}" if end else "", f"reset {at_or_now(resets, now)}" if resets else "")
 
 
 def ends_at(limit, samples, now, old=False):
@@ -263,10 +264,12 @@ def limit_row(limit, samples, now, old=False):
     what the card cuts. A percent under 100 is never shown as 100: what is
     nearly spent is not spent."""
     used = round(limit.percent) if limit.percent >= 100 else min(round(limit.percent), 99)
+    until, reset = moments(limit, samples, now, old)
     return {
         "title": f"{limit.label} · " + (f"{limit.used} ({used}%)" if limit.used else f"{used}%"),
         "percent": used,
-        "detail": " · ".join(filter(None, moments(limit, samples, now, old) + [limit.note])),
+        "detail": " · ".join(filter(None, [until, limit.note])),
+        "reset": reset,
         "class": "alert" if used >= ALERT else "",
     }
 
