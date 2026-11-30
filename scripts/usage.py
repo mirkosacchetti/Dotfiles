@@ -14,12 +14,14 @@ as its class when it is nearly spent:
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-A row says when its limit ends at this pace, when it is not spent yet and
-that comes before it starts again: that end first, and the moment it
+A row says when its limit ends at this pace, when it is not spent yet
+and that comes before it starts again: that end first, and the moment it
 starts again after it, each a moment alone, so that the row fits the
 card; a limit with no time to start again, how long from now and the
-day, when that is within 60 days (HORIZON). A collector's note comes
-last: it is what the card cuts of a row too long.
+day, when that is within 60 days (HORIZON). An end that has passed is
+"now" from a measure the card shows as current, and not said from one it
+shows as old (as of …). A percent under 100 is not shown as 100. A
+collector's note comes last: it is what the card cuts of a row too long.
 
 The pace is what was spent over the latest day (a day of work and rest),
 the latest hour for a session: since what was spent a day before now,
@@ -118,9 +120,10 @@ def when(at, now):
 def from_now(at, now):
     """How long from now to a moment, and the moment: "5d 14h · Fri 04:59";
     "" when it has passed."""
-    left = int((at - now).total_seconds())
+    left = (at - now).total_seconds()
     if left <= 0:
         return ""
+    left = int(left)
     days, hours, minutes = left // 86400, left % 86400 // 3600, left % 3600 // 60
     if days:
         span = f"{days}d {hours}h" if hours else f"{days}d"
@@ -137,12 +140,13 @@ def again(at, now):
     return f"again in {left}" if left else "starts again now"
 
 
-def moments(limit, samples, now):
+def moments(limit, samples, now, old=False):
     """When a limit starts again, and when it ends at this pace if that
     comes first, in words: the end first, then the moment it starts again;
-    with no time to start again, the end alone."""
+    with no time to start again, the end alone. An end that has passed is
+    "now", unless the measure is `old` (shown as old: as of …)."""
     starts_again = moment(limit.resets_at)
-    end = ends_at(limit, samples, now)
+    end = ends_at(limit, samples, now, old)
     if end is None:
         return [again(starts_again, now)] if starts_again else []
     if starts_again is None:
@@ -151,11 +155,13 @@ def moments(limit, samples, now):
     return [f"ends {when(end, now) if end > now else 'now'} at this pace", f"again {when(starts_again, now)}"]
 
 
-def ends_at(limit, samples, now):
-    """When a limit ends at the pace of its samples, as a local time; None
-    when there is no pace, or the end comes no sooner than it starts again,
-    or than HORIZON with no time to start again; None too when the estimate
-    fails, whatever the reason: the row is said without it."""
+def ends_at(limit, samples, now, old=False):
+    """When a limit ends at the pace of its samples, as a local time, which
+    may have passed; None when there is no pace, or it comes no sooner than
+    it starts again, or than HORIZON with no time to start again, or it has
+    passed and the measure is `old` (the card shows it as old: as of …);
+    None too when the estimate fails, whatever the reason: the row is said
+    without it."""
     try:
         starts_again = timestamp(limit.resets_at)
         if starts_again is not None and starts_again <= now.timestamp():
@@ -164,7 +170,8 @@ def ends_at(limit, samples, now):
         bound = now.timestamp() + HORIZON if starts_again is None else starts_again
         if end is None or end >= bound:
             return None
-        return datetime.fromtimestamp(end).astimezone()
+        at = datetime.fromtimestamp(end).astimezone()
+        return None if old and at <= now else at
     except Exception:  # an estimate's fault is not the row's
         return None
 
@@ -274,15 +281,17 @@ def spending(points):
 # ---- the card -----------------------------------------------------------------
 
 
-def limit_row(limit, samples, now):
+def limit_row(limit, samples, now, old=False):
     """A limit as the card's row: its meter, when it starts again and when
-    it ends at the pace of the `samples`, then its note: the note is what
-    the card cuts."""
-    used = round(limit.percent)
+    it ends at the pace of the `samples` (an end passed not said when the
+    measure is `old`, shown as old: as of …), then its note: the note is
+    what the card cuts. A percent under 100 is never shown as 100: what is
+    nearly spent is not spent."""
+    used = round(limit.percent) if limit.percent >= 100 else min(round(limit.percent), 99)
     return {
         "title": f"{limit.label} · " + (f"{limit.used} ({used}%)" if limit.used else f"{used}%"),
         "percent": used,
-        "detail": " · ".join(filter(None, moments(limit, samples, now) + [limit.note])),
+        "detail": " · ".join(filter(None, moments(limit, samples, now, old) + [limit.note])),
         "class": "alert" if used >= ALERT else "",
     }
 
@@ -297,7 +306,7 @@ def rows_of(record, now):
         heading.append(f"as of {since} ({record.status})")
     rows = [{"title": " · ".join(filter(None, heading)), "percent": "", "detail": "", "class": "provider"}]
     samples = measured(record)
-    rows += [limit_row(limit, samples, now) for limit in record.limits]
+    rows += [limit_row(limit, samples, now, record.stale) for limit in record.limits]
     if not record.limits:
         rows.append({"title": record.status or "no limits known yet", "percent": "", "detail": "", "class": ""})
     return rows
