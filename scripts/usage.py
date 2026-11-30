@@ -9,12 +9,12 @@ limits, with the percent for its meter, when it starts again, and `alert`
 as its class when it is nearly spent:
 
     {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
-              {"title": "Weekly · 69%", "percent": 69, "detail": "runs out Wed 20:40 · resets Fri 04:59", "class": ""},
+              {"title": "Weekly · 69%", "percent": 69, "detail": "resets Fri 04:59 · runs out Wed 20:40", "class": ""},
               {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "resets 1 Jan", "class": ""},
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-A row says its moments one way: "runs out Tue 02:40 · resets Fri 05:00".
+A row says its moments one way: "resets Fri 05:00 · runs out Tue 02:40".
 It runs out at this pace when it is not spent yet and that comes before
 it resets (or within 60 days, HORIZON, with no reset known); each moment
 alone, as `when` says it, so that the row fits the card. A moment that
@@ -124,10 +124,10 @@ def at_or_now(at, now):
 
 def moments(limit, samples, now, old=False):
     """When a limit runs out at this pace, if that comes before it resets,
-    and when it resets: "runs out Tue 02:40", "resets Fri 05:00", either
+    first when it resets: "resets Fri 05:00", "runs out Tue 02:40", either
     alone when the other is not known."""
     resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
-    return ([f"runs out {at_or_now(end, now)}"] if end else []) + ([f"resets {at_or_now(resets, now)}"] if resets else [])
+    return ([f"resets {at_or_now(resets, now)}"] if resets else []) + ([f"runs out {at_or_now(end, now)}"] if end else [])
 
 
 def ends_at(limit, samples, now, old=False):
