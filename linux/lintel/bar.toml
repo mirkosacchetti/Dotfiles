@@ -315,11 +315,6 @@ detail = "{detail}"
 meter = "{percent}"
 class = "{class}"
 
-# the agents' dashboard: its window raised when it is open, else started
-# (when the window goes, vi's team page takes this button)
-[[module.buttons]]
-items = [{ text = "Dashboard", command = "swaymsg '[app_id=\"cards.random.Coordinatore\"] focus' || lintel-dashboard" }]
-
 [[module]]
 name = "recording"
 side = "right"
