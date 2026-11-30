@@ -297,7 +297,7 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 
 # AI Providers Meter (the `usage` source above): in the card, under each
 # provider's name and plan, a meter for each of its limits, filled to what
-# is used of it and red from 90%, and under it when it starts again. Only
+# is used of it, and under it when it starts again. Only
 # the providers with a subscription are there
 [[module]]
 name = "providers"
