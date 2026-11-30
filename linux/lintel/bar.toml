@@ -176,7 +176,7 @@ name = "usage"
 kind = "command"
 command = "$S/usage.py"
 initial = '{"rows": []}'
-triggers = ["hover", "refresh"]
+triggers = ["hover", "refresh", "timer:600"]
 
 # The coding agents' summary, as lintel's service says it now and at each
 # change: its counts colour the AI logo below (`asks`, the requests of

@@ -9,38 +9,44 @@ sign-in was made with, and the subscription there.
 Subscribed: Anthropic's OAuth usage endpoint, asked with that sign-in's
 token, gives the windows: a 5-hour session (when one is open), the week,
 and a week of its own for some models; each with the percent used and
-when it starts again. The token is Claude Code's to renew: when it has
-lapsed the last limits known stand until Claude Code runs again.
+when it starts again; and the usage paid beyond the plan, when the
+account has turned it on: the percent of its monthly cap, and the amounts
+(what is spent and the cap, in words and as numbers: a cap the account
+moves is no spend), a window of a month that this collector takes to turn
+on the first day at 00:00 UTC (CREDITS_MONTH).
+The token is Claude Code's to renew: when it has lapsed the last limits
+known stand until Claude Code runs again.
 """
 
-import os
 import re
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # no __pycache__ beside the scripts
 sys.dont_write_bytecode = True
 
-from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, number, percent, read_json
+from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, number, percent, read_json, seconds_between
 
 ID = "anthropic"
 NAME = "Anthropic"
 TTL = 60
 ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
+# the zone whose calendar month the usage credits are counted in: they
+# start again on its first day at 00:00. An assumption, not Anthropic's
+# word: its page says a cap "each month" and "month-to-date" costs, and its
+# answer carries no date for them
+CREDITS_MONTH = timezone.utc
+# how long a window of each kind is (seconds)
+LENGTHS = {"session": 5 * 3600, "weekly": 7 * 86400}
 
 
 def profile(home):
     """Claude Code's own account of who is signed in: a legacy file inside
-    its home, else ~/.claude.json for the default home and one inside it
-    for a home it was pointed at."""
+    its home, else ~/.claude.json."""
     legacy = home / ".config.json"
-    if legacy.exists():
-        path = legacy
-    elif os.environ.get("CLAUDE_CONFIG_DIR"):
-        path = home / ".claude.json"
-    else:
-        path = Path.home() / ".claude.json"
+    path = legacy if legacy.exists() else Path.home() / ".claude.json"
     account = (read_json(path) or {}).get("oauthAccount")
     return account if isinstance(account, dict) else {}
 
@@ -54,7 +60,7 @@ def plan_label(tier, subscription):
 
 
 def credential():
-    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+    home = Path.home() / ".claude"
     oauth = (read_json(home / ".credentials.json") or {}).get("claudeAiOauth")
     oauth = oauth if isinstance(oauth, dict) else {}
     token = str(oauth.get("accessToken") or "")
@@ -82,6 +88,14 @@ def credential():
     )
 
 
+def month_of(now):
+    """The month of the credits `now` is in: when it began and when the
+    next begins, as ISO times."""
+    first = now.astimezone(CREDITS_MONTH).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    following = (first + timedelta(days=32)).replace(day=1)
+    return first.isoformat(), following.isoformat()
+
+
 def window(kind):
     """What a limit's kind says of its window."""
     kind = kind.lower()
@@ -94,16 +108,55 @@ def window(kind):
     return ""
 
 
-def limits_of(payload):
+# the sign of a currency the service names, written before the amount; any
+# other is written after it, by its code
+CURRENCIES = {"USD": "$", "EUR": "€", "GBP": "£"}
+
+
+def money(minor, places, currency):
+    """An amount given in the currency's least unit, in words: "$108.32";
+    whole when it is whole ("$799")."""
+    amount = minor / 10**places
+    text = f"{amount:,.0f}" if amount == int(amount) else f"{amount:,.{places}f}"
+    sign = CURRENCIES.get(currency)
+    return f"{sign}{text}" if sign else f"{text} {currency}".strip()
+
+
+def places_of(extra):
+    """How many of the currency's least units make one."""
+    places = number(extra.get("decimal_places"))
+    return int(places) if places is not None and 0 <= places <= 4 else 2
+
+
+def spent(extra):
+    """What is spent of the usage paid beyond the plan, and of how much,
+    in words ("$108.32 of $799"); "" when the service does not say."""
+    used, cap, places = number(extra.get("used_credits")), number(extra.get("monthly_limit")), places_of(extra)
+    if used is None:
+        return ""
+    currency = str(extra.get("currency") or "").strip().upper()[:8]
+    of = f" of {money(cap, places, currency)}" if cap else ""
+    return money(used, places, currency) + of
+
+
+def amounts(extra):
+    """What is spent and the monthly cap, as numbers in the currency
+    (108.32, 799.0); (None, None) when the service does not give both."""
+    used, cap, unit = number(extra.get("used_credits")), number(extra.get("monthly_limit")), 10 ** places_of(extra)
+    return (used / unit, cap / unit) if used is not None and cap else (None, None)
+
+
+def limits_of(payload, now=None):
     """The session and the week from their own windows (`five_hour`,
     `seven_day`, what Claude Code's /usage shows), and each model's own
-    from the `limits` array, the only place they are."""
+    from the `limits` array, the only place they are; the credits' month
+    the one `now` is in."""
     out = []
 
-    def add(label, used, resets_at):
+    def add(label, used, resets_at, length, words="", amount=None, cap=None):
         used = percent(used)
         if used is not None and not any(l.label == label for l in out):
-            out.append(Limit(label, used, moment(resets_at)))
+            out.append(Limit(label, used, moment(resets_at), words, length=length, amount=amount, cap=cap))
 
     entries = [e for e in payload.get("limits") or [] if isinstance(e, dict)] if isinstance(payload.get("limits"), list) else []
 
@@ -113,24 +166,27 @@ def limits_of(payload):
     for key, which, label in (("five_hour", "session", "Session (5h)"), ("seven_day", "weekly", "Weekly")):
         bucket = payload.get(key)
         if isinstance(bucket, dict):
-            add(label, bucket.get("utilization"), bucket.get("resets_at"))
+            add(label, bucket.get("utilization"), bucket.get("resets_at"), LENGTHS[which])
         elif unscoped(which):
-            add(label, unscoped(which).get("percent"), unscoped(which).get("resets_at"))
+            add(label, unscoped(which).get("percent"), unscoped(which).get("resets_at"), LENGTHS[which])
     for entry in entries:
         scope = entry.get("scope") if isinstance(entry.get("scope"), dict) else {}
         model = scope.get("model") if isinstance(scope.get("model"), dict) else {}
         name = str(model.get("display_name") or model.get("id") or "").strip()
+        which = window(str(entry.get("kind") or ""))
         if name:
-            add(f"{name} {window(str(entry.get('kind') or ''))}".strip(), entry.get("percent"), entry.get("resets_at"))
+            add(f"{name} {which}".strip(), entry.get("percent"), entry.get("resets_at"), LENGTHS.get(which, 0))
     # the windows a model had before the array: null on an account that has it
     for key, name in (("seven_day_opus", "Opus weekly"), ("seven_day_sonnet", "Sonnet weekly")):
         bucket = payload.get(key)
         if isinstance(bucket, dict):
-            add(name, bucket.get("utilization"), bucket.get("resets_at"))
-    # usage paid beyond the plan, when the account has turned it on
+            add(name, bucket.get("utilization"), bucket.get("resets_at"), LENGTHS["weekly"])
+    # usage paid beyond the plan, when the account has turned it on: a
+    # month's
     extra = payload.get("extra_usage")
     if isinstance(extra, dict) and extra.get("is_enabled"):
-        add("Extra usage", extra.get("utilization"), "")
+        began, ends = month_of(now or datetime.now(timezone.utc))
+        add("Extra usage", extra.get("utilization"), ends, seconds_between(began, ends), spent(extra), *amounts(extra))
     return out
 
 

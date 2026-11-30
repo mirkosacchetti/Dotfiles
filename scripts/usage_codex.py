@@ -61,21 +61,17 @@ def binary():
 
 
 def credential():
-    missing = Credential(missing="not signed in with ChatGPT: codex login")
-    who = ""
-    if not os.environ.get("CODEX_ACCESS_TOKEN"):
-        auth = read_json(Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser() / "auth.json")
-        if not isinstance(auth, dict):
-            return missing
-        mode = auth.get("auth_mode")
-        if mode == "apikey" or (mode is None and auth.get("OPENAI_API_KEY")):
-            return Credential(missing="signed in with an API key, which has no plan")
-        tokens = auth.get("tokens") if isinstance(auth.get("tokens"), dict) else {}
-        who = str(tokens.get("account_id") or "")
+    auth = read_json(Path.home() / ".codex" / "auth.json")
+    if not isinstance(auth, dict):
+        return Credential(missing="not signed in with ChatGPT: codex login")
+    mode = auth.get("auth_mode")
+    if mode == "apikey" or (mode is None and auth.get("OPENAI_API_KEY")):
+        return Credential(missing="signed in with an API key, which has no plan")
+    tokens = auth.get("tokens") if isinstance(auth.get("tokens"), dict) else {}
     codex = binary()
     if not codex:
         return Credential(missing="codex is not installed")
-    return Credential(found=True, source="Codex's sign-in", who=who or "codex", where=codex)
+    return Credential(found=True, source="Codex's sign-in", who=str(tokens.get("account_id") or "codex"), where=codex)
 
 
 class Server:
@@ -158,7 +154,7 @@ def answer_of(result):
             else:
                 label = f"{name} {span(minutes)}".strip()
             if not any(l.label == label for l in limits):
-                limits.append(Limit(label, used, moment(window.get("resetsAt"))))
+                limits.append(Limit(label, used, moment(window.get("resetsAt")), length=minutes * 60))
     if not limits:
         raise Failed("no limits in codex's answer")
     plan = next((str(b.get("planType")) for _, b in buckets if b.get("planType")), "")

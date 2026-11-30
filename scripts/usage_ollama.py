@@ -1,22 +1,21 @@
 #!/usr/bin/python3
 """Ollama Cloud: the account's plan and its credits.
 
-Configured: there is an API key: OLLAMA_API_KEY, else the one pi, omp or
-opencode signed in with.
+Configured: there is an API key: the one pi, omp or opencode signed in
+with.
 
 Subscribed: ollama.com, asked with that key, says what is left
-(/api/balance: of the credits the plan includes each month, or, on an
-older plan, of its session and its week), the tokens spent in the period
+(/api/balance: of the credits the plan includes each month, in dollars,
+or, on an older plan, of its session and its week), the tokens spent in the period
 (/api/usage) and the plan's name (/api/me).
 """
 
-import os
 import sys
 
 # no __pycache__ beside the scripts
 sys.dont_write_bytecode = True
 
-from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, number, percent, stored_key
+from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, number, percent, seconds_between, stored_key
 
 ID = "ollama"
 NAME = "Ollama Cloud"
@@ -26,11 +25,9 @@ API = "https://ollama.com/api"
 
 
 def credential():
-    key, source = os.environ.get("OLLAMA_API_KEY", "").strip(), "OLLAMA_API_KEY"
+    key, source = stored_key("ollama-cloud")
     if not key:
-        key, source = stored_key("ollama-cloud")
-    if not key:
-        return Credential(missing="no key: OLLAMA_API_KEY, or sign in with pi")
+        return Credential(missing="no key: sign in with pi, omp or opencode")
     return Credential(found=True, source=source, token=key)
 
 
@@ -59,11 +56,11 @@ def limits_of(balance, key):
     included = balance.get("included") if isinstance(balance.get("included"), dict) else {}
     out = []
     # an older plan: a session and a week, each with what is left of it
-    for name, label in (("session", "Session (5h)"), ("weekly", "Weekly")):
+    for name, label, length in (("session", "Session (5h)", 5 * 3600), ("weekly", "Weekly", 7 * 86400)):
         window = included.get(name) if isinstance(included.get(name), dict) else {}
         left = percent(window.get("remaining_percent"))
         if left is not None:
-            out.append(Limit(label, 100 - left, moment(window.get("resets_at"))))
+            out.append(Limit(label, 100 - left, moment(window.get("resets_at")), length=length))
     # a current plan: credits each month, in dollars
     left, allowance = number(included.get("balance_usd")), number(included.get("allowance_usd"))
     if left is not None and allowance:
@@ -76,6 +73,9 @@ def limits_of(balance, key):
                 moment(period.get("until")),
                 used=f"${used:,.2f} of ${allowance:,.0f}",
                 note=spent_since(key, str(period.get("from") or "")),
+                length=seconds_between(moment(period.get("from")), moment(period.get("until"))),
+                amount=used,
+                cap=allowance,
             )
         )
     # credits bought apart from the plan: what is left of them, no allowance

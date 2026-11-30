@@ -8,7 +8,8 @@ what is its own:
                              seconds an answer stands
     credential() -> Credential
                              how it is set up on this machine: read from
-                             the files and the environment, nothing asked
+                             the files, never from the environment,
+                             nothing asked
     ask(credential) -> Answer
                              what its service says of the subscription
                              behind that credential; Failed when it says
@@ -24,6 +25,12 @@ Record. Two questions are kept apart in it:
 Only a subscribed provider is shown. A credential with no subscription
 behind it (a key that pays by the token, a plan that ended) is configured
 and not subscribed; so is one never yet answered whose plan nothing names.
+
+Beside the last good answer of each sign-in its samples are kept: at each
+good answer, no more than one in five minutes, when it was and what each
+limit was at (its percent, when it starts again, and its amounts when its
+service gives them); eight days of them, what the card's pace is measured
+on.
 """
 
 import hashlib
@@ -43,6 +50,9 @@ BODY_LIMIT = 1 << 20
 # a provider that says "ask later" (429) about numbers this recent: they
 # still describe the account
 CURRENT_ENOUGH = 15 * 60
+# a sample of the limits at most this often (seconds), and kept this long
+SAMPLE_EVERY = 5 * 60
+SAMPLES_KEPT = 8 * 86400
 
 
 # ---- the structures -----------------------------------------------------------
@@ -63,6 +73,14 @@ class Limit:
     used: str = ""
     # what else is known of the period (the tokens spent)
     note: str = ""
+    # how long its window is (seconds), when its collector knows; 0 when
+    # not, or when it has none
+    length: int = 0
+    # the amounts as numbers, when the service gives both, in one unit (a
+    # currency's, a count): what is spent, and the cap it is spent against
+    # (more than 0). None when it does not: the percent is all there is
+    amount: float | None = None
+    cap: float | None = None
 
 
 @dataclass
@@ -71,7 +89,7 @@ class Credential:
 
     # there is one
     found: bool = False
-    # where: a variable of the environment, a program's own sign-in
+    # where: a program's own sign-in, or the key it keeps
     source: str = ""
     # with none: what would set one up
     missing: str = ""
@@ -116,6 +134,8 @@ class Record:
     stale: bool = False
     # when the limits were measured (seconds since 1970; 0 when never)
     fetched: int = 0
+    # the samples kept of this sign-in, oldest first (see `sample`)
+    samples: list = field(default_factory=list, repr=False)
 
     @property
     def subscribed(self):
@@ -152,6 +172,7 @@ def collect(provider, force=False):
     kept = cache.read()
     # how old the kept answer is; with none, older than any
     age = time.time() - kept["fetched"] if kept else float("inf")
+    record.samples = cache.samples()
     if kept and not force and 0 <= age < provider.TTL:
         return _with(record, kept)
     try:
@@ -161,7 +182,7 @@ def collect(provider, force=False):
     except Failed as why:
         if why.kind == "none":
             cache.forget()
-            record.plan, record.status = "", str(why)
+            record.plan, record.status, record.samples = "", str(why), []
         elif not kept:
             record.status = str(why)
         elif why.kind == "limited" and 0 <= age < CURRENT_ENOUGH:
@@ -172,6 +193,7 @@ def collect(provider, force=False):
         return record
     now = {"fetched": int(time.time()), "plan": answer.plan or (kept or {}).get("plan", ""), "limits": [asdict(l) for l in answer.limits]}
     cache.write(now)
+    record.samples = cache.add_sample(now["fetched"], answer.limits)
     return _with(record, now)
 
 
@@ -182,10 +204,50 @@ def _with(record, kept):
     return record
 
 
+def described(record):
+    """A record as it is printed: all but its samples, and whether it is
+    subscribed."""
+    out = {**asdict(record), "subscribed": record.subscribed}
+    del out["samples"]
+    return out
+
+
 def main(provider):
     """A collector run alone: its record, printed."""
     record = collect(provider, "--force" in sys.argv)
-    print(json.dumps({**asdict(record), "subscribed": record.subscribed}, indent=1, ensure_ascii=False))
+    print(json.dumps(described(record), indent=1, ensure_ascii=False))
+
+
+# ---- the samples --------------------------------------------------------------
+
+
+def sample(at, limits):
+    """The limits at a moment, as a sample: {"at": seconds since 1970,
+    "limits": {label: [percent, resets_at]}}, and the amount spent and the
+    cap after them ([percent, resets_at, amount, cap]) when they are
+    known."""
+    return {"at": int(at), "limits": {l.label: [float(l.percent), l.resets_at] + amounts(l.amount, l.cap) for l in limits}}
+
+
+def amounts(amount=None, cap=None):
+    """What is spent and the cap, as a sample keeps them: [amount, cap]
+    when both are numbers, the amount not below 0 and the cap above it;
+    [] otherwise."""
+    amount, cap = number(amount), number(cap)
+    return [amount, cap] if amount is not None and amount >= 0 and cap is not None and cap > 0 else []
+
+
+def valid_sample(kept):
+    """A kept sample as `sample` makes it, or None when it is not one; a
+    limit whose amounts are not numbers keeps its percent alone."""
+    if not isinstance(kept, dict) or not isinstance(kept.get("limits"), dict):
+        return None
+    at = number(kept.get("at"))
+    limits = {}
+    for label, value in kept["limits"].items():
+        if isinstance(value, list) and len(value) in (2, 4) and isinstance(value[1], str) and percent(value[0]) is not None:
+            limits[str(label)] = [percent(value[0]), value[1]] + amounts(*value[2:])
+    return None if at is None else {"at": int(at), "limits": limits}
 
 
 # ---- the cache ----------------------------------------------------------------
@@ -196,11 +258,13 @@ def cache_dir():
 
 
 class _Cache:
-    """The last good answer of one sign-in to one provider."""
+    """The last good answer of one sign-in to one provider, and its
+    samples."""
 
     def __init__(self, provider_id, who):
         digest = hashlib.sha256(str(who).encode("utf-8", "surrogatepass")).hexdigest()[:16]
         self.path = cache_dir() / f"{provider_id}-{digest}.json"
+        self.samples_path = cache_dir() / f"{provider_id}-{digest}.samples.json"
 
     def read(self):
         """The kept answer as it reads now, or None: a window whose time to
@@ -218,23 +282,48 @@ class _Cache:
         for limit in limits:
             if limit.resets_at and datetime.fromisoformat(limit.resets_at) <= now:
                 limit.percent, limit.resets_at, limit.used, limit.note = 0.0, "", "", ""
+                limit.amount = None if limit.amount is None else 0.0
         return {"fetched": fetched, "plan": str(kept.get("plan") or ""), "limits": [asdict(l) for l in limits]}
 
     def write(self, answer):
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            tmp = self.path.with_suffix(".tmp")
-            tmp.touch(mode=0o600)
-            tmp.write_text(json.dumps(answer), encoding="utf-8")
-            tmp.replace(self.path)
-        except OSError:
-            pass  # no cache: the next opening asks again
+        _write_private(self.path, answer)  # failed: the next opening asks again
+
+    def samples(self):
+        """The samples kept, oldest first; none when there are none."""
+        kept = read_json(self.samples_path)
+        samples = [valid_sample(s) for s in kept] if isinstance(kept, list) else []
+        return sorted((s for s in samples if s), key=lambda s: s["at"])
+
+    def add_sample(self, at, limits):
+        """The samples with the limits measured at `at` among them, unless
+        the last was taken less than SAMPLE_EVERY before; those older than
+        SAMPLES_KEPT dropped."""
+        samples = self.samples()
+        if samples and at - samples[-1]["at"] < SAMPLE_EVERY:
+            return samples
+        samples = [s for s in samples if s["at"] > at - SAMPLES_KEPT] + [sample(at, limits)]
+        _write_private(self.samples_path, samples)  # failed: one sample less
+        return samples
 
     def forget(self):
-        try:
-            self.path.unlink()
-        except OSError:
-            pass
+        for path in (self.path, self.samples_path):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+def _write_private(path, value):
+    """`value` as JSON in `path`, readable by its owner alone, written whole
+    or not at all."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = path.with_suffix(".tmp")
+        tmp.touch(mode=0o600)
+        tmp.write_text(json.dumps(value), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
 
 
 # ---- the request --------------------------------------------------------------
@@ -283,10 +372,11 @@ def fetch(url, token, headers=None, method="GET", timeout=10, bearer=True):
 
 
 def read_json(path):
-    """A JSON file's content; None when it is not there or is not JSON."""
+    """A JSON file's content; None when it is not there or is not JSON
+    (nested deeper than the parser goes, too)."""
     try:
         return json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
 
 
@@ -317,7 +407,10 @@ def number(value):
             return None
     if not isinstance(value, (int, float)) or value != value or value in (float("inf"), float("-inf")):
         return None
-    return float(value)
+    try:
+        return float(value)
+    except OverflowError:  # an integer beyond a float
+        return None
 
 
 def percent(value):
@@ -343,3 +436,11 @@ def moment(value):
     except (ValueError, OverflowError, OSError):
         return ""
     return at.astimezone(timezone.utc).isoformat()
+
+
+def seconds_between(start, end):
+    """How long from one ISO time `moment` gives to another, in seconds; 0
+    when either is none, or the end is not after the start."""
+    if not start or not end:
+        return 0
+    return max(0, int((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()))
