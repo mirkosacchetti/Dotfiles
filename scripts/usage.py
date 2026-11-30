@@ -9,18 +9,17 @@ limits, with the percent for its meter, when it starts again, and `alert`
 as its class when it is nearly spent:
 
     {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
-              {"title": "Weekly · 69%", "percent": 69, "detail": "ends Wed 20:40 at this pace · again Fri 04:59", "class": ""},
-              {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "again in 9d 11h · 1 Jan", "class": ""},
+              {"title": "Weekly · 69%", "percent": 69, "detail": "runs out Wed 20:40 · resets Fri 04:59", "class": ""},
+              {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "resets 1 Jan", "class": ""},
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-A row says when its limit ends at this pace, when it is not spent yet
-and that comes before it starts again: that end first, and the moment it
-starts again after it, each a moment alone, so that the row fits the
-card; a limit with no time to start again, how long from now and the
-day, when that is within 60 days (HORIZON). An end that has passed is
-"now" from a measure the card shows as current, and not said from one it
-shows as old (as of …). A percent under 100 is not shown as 100. A
+A row says its moments one way: "runs out Tue 02:40 · resets Fri 05:00".
+It runs out at this pace when it is not spent yet and that comes before
+it resets (or within 60 days, HORIZON, with no reset known); each moment
+alone, as `when` says it, so that the row fits the card. A moment that
+has passed is "now", but an end from a measure the card shows as old
+(as of …) is not said. A percent under 100 is not shown as 100. A
 collector's note comes last: it is what the card cuts of a row too long.
 
 The pace is what was spent over the latest day (a day of work and rest),
@@ -118,42 +117,17 @@ def when(at, now):
     return at.strftime("%-d %b")
 
 
-def from_now(at, now):
-    """How long from now to a moment, and the moment: "5d 14h · Fri 04:59";
-    "" when it has passed."""
-    left = (at - now).total_seconds()
-    if left <= 0:
-        return ""
-    left = int(left)
-    days, hours, minutes = left // 86400, left % 86400 // 3600, left % 3600 // 60
-    if days:
-        span = f"{days}d {hours}h" if hours else f"{days}d"
-    elif hours:
-        span = f"{hours}h {minutes}m" if minutes else f"{hours}h"
-    else:
-        span = f"{max(1, minutes)}m"
-    return f"{span} · {when(at, now)}"
-
-
-def again(at, now):
-    """When a window starts again: how long from now, and the moment."""
-    left = from_now(at, now)
-    return f"again in {left}" if left else "starts again now"
+def at_or_now(at, now):
+    """A moment as `when` says it; "now" when it has passed."""
+    return when(at, now) if at > now else "now"
 
 
 def moments(limit, samples, now, old=False):
-    """When a limit starts again, and when it ends at this pace if that
-    comes first, in words: the end first, then the moment it starts again;
-    with no time to start again, the end alone. An end that has passed is
-    "now", unless the measure is `old` (shown as old: as of …)."""
-    starts_again = moment(limit.resets_at)
-    end = ends_at(limit, samples, now, old)
-    if end is None:
-        return [again(starts_again, now)] if starts_again else []
-    if starts_again is None:
-        left = from_now(end, now)
-        return [f"ends in {left} at this pace" if left else "ends now at this pace"]
-    return [f"ends {when(end, now) if end > now else 'now'} at this pace", f"again {when(starts_again, now)}"]
+    """When a limit runs out at this pace, if that comes before it resets,
+    and when it resets: "runs out Tue 02:40", "resets Fri 05:00", either
+    alone when the other is not known."""
+    resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
+    return ([f"runs out {at_or_now(end, now)}"] if end else []) + ([f"resets {at_or_now(resets, now)}"] if resets else [])
 
 
 def ends_at(limit, samples, now, old=False):
