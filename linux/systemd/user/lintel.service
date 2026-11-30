@@ -3,9 +3,10 @@
 # and nobody's child: the bar and the dashboard come and go, the agents'
 # states stay.
 #   systemctl --user enable --now lintel
-# "Open" on a notification focuses the agent's terminal through sway, whose
-# socket is found in the runtime directory when the unit's environment has
-# no SWAYSOCK. PATH: tmux, swaymsg, opencode and the usual tools.
+# "Open" on a notification focuses the window of the agent's terminal
+# through sway, whose socket is found in the runtime directory when the
+# unit's environment has no SWAYSOCK. PATH: swaymsg, opencode and the usual
+# tools.
 [Unit]
 Description=lintel, the service of the coding agents
 

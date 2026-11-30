@@ -1,9 +1,9 @@
 # The slice of the seats' runs (lintel-turns.slice, under this one): a low
 # CPU weight, so that under load the runs come after what else the user
-# manager runs (the service, the bar, tmux's panes, an application's
-# scope). A weight counts against siblings only: this one is beside
-# app.slice, where the runs were. The session's own scope (sway and what
-# it started) is beside the whole user manager, which no unit reaches.
+# manager runs (the service, the bar, an application's scope). A weight
+# counts against siblings only: this one is beside app.slice, where the
+# runs were. The session's own scope (sway and what it started) is beside
+# the whole user manager, which no unit reaches.
 [Unit]
 Description=lintel's runs, of a low CPU weight
 
