@@ -1,15 +1,40 @@
-# lintel: the service of the coding agents (~/Projects/lintel/lintel).
+# lintel: the service of the coding agents (~/Code/Projects/lintel/lintel).
 # lintel-agents reads this file too; the bar has its own beside it,
 # bar.toml. What is not said here is the default (see the example,
-# ~/Projects/lintel/lintel/config/lintel.toml).
+# ~/Code/Projects/lintel/lintel/config/lintel.toml).
 
 [projects]
-# roots = ["~/Projects"]
+roots = ["~/Code/Projects"]
 
 [agents]
+# the team a personal project without one of its own follows, and the
+# Operator's thinker (the Creator, ASK#a765)
+team = "Anthropic"
+# the defaults without Carbon: dearer and slower than Neon
+models = [
+  "claude-fable-5-2",
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "openai/gpt-6.2-astra",
+  "openai/gpt-6.2-sol",
+  "openai/gpt-6-luna",
+  "google/gemini-4-neon",
+  "google/gemini-4-hydrogen",
+]
+# the Designer's session over so many tokens begins anew at its next quiet
+# turn (default 120000; the Creator, 2026-12-06: 333333, compact at 666666; the Designer on Kimi
+# K3.1 Pro max began anew every second turn); compact_at kept above it
+fresh_at = 333333
+compact_at = 666666
+# after a quota refusal with no reset in it, when the seat may try again:
+# the bar's collector, lintel appends the provider's ID (anthropic, codex,
+# agy, kimi)
+quota_meter = ["/home/m/Code/Dotfiles/scripts/usage.py", "--all"]
 # a notification when an agent needs you, is done or is lost; its "Open"
 # goes to the agent's terminal
 # notify = true
+notify = false
 # opens a terminal on a command, which is appended
 terminal = "alacritty -e"
 # asks to choose among lines, as `lintel-bar pick` does
