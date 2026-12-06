@@ -1,7 +1,9 @@
 # lintel as a user service: the coding agents' registry, their projects and
 # the stream of their events, on $XDG_RUNTIME_DIR/lintel.sock. Always on,
 # and nobody's child: the bar and the dashboard come and go, the agents'
-# states stay.
+# states stay. systemd starts it again one second after any end it did not
+# ask for: a crash, a stray signal (TERM from a pkill), `lintel quit`.
+# `systemctl --user stop lintel` stops it, and it stays stopped.
 #   systemctl --user enable --now lintel
 # "Open" on a notification focuses the window of the agent's terminal
 # through sway, whose socket is found in the runtime directory when the
@@ -13,7 +15,7 @@ Description=lintel, the service of the coding agents
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=%h/.local/bin/lintel
-Restart=on-failure
+Restart=always
 RestartSec=1
 
 [Install]
