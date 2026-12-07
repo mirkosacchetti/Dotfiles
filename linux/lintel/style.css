@@ -5,7 +5,7 @@
 * {
   font-family: "JetBrainsMono Nerd Font Propo";
   font-size: 14px;
-  color: #d6e2ee;
+  color: #dce5ef;
   transition: none;
 }
 
@@ -41,10 +41,10 @@ entry {
   outline: none;
   padding: 0;
   min-height: 0;
-  caret-color: #d6e2ee;
+  caret-color: #dce5ef;
 }
 entry:focus { background: none; border: none; box-shadow: none; outline: none; }
-entry selection { background-color: #4d86b0; color: #16242d; }
+entry selection { background-color: #6a95b9; color: #16242d; }
 label { padding: 0; margin: 0; }
 
 .line { min-height: 28px; }
@@ -54,27 +54,34 @@ label { padding: 0; margin: 0; }
 .list { padding: 0; }
 .tray { padding: 0 0.5rem; }
 
-/* hover line, and the module stays marked while its card is open */
-.module:hover, .module.open, .item:hover, .scratchpad.focused { box-shadow: inset 0 1px #d6e2ee; }
-/* the focused workspace in bold, the urgent one in red */
-.workspaces .item.focused { box-shadow: inset 0 1px #d6e2ee; }
-.workspaces .item.focused label { font-weight: bold; }
-.workspaces .item.urgent label { color: #bf616a; }
+/* The subscription meter wears the tray's idle robot at the tray's size.
+   The PNG is the RGBA export of lintel 0d73613 render_pixmap(State::Idle).
+   Only the tray carries the live status dot. Without this stylesheet the
+   module still has its ordinary text icon. */
+.module.providers > .slot > label {
+  min-width: 16px;
+  min-height: 16px;
+  font-size: 0;
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABJklEQVR42u2WoQ6DMBCGEcgJHgGxB0AikTwKchKBwPMgPELlBAKJmyXZBG5mAjGxtcmRXJpS6NGtIeGSLyFc7+4Helc8b892uz9PAlfFM84IZC6eXBT+AONf34RzASAiRwJyF3sgQQKSQ8CvivicC4dxrhIdEtAp/Axi/S07vUFFqDSkDuFBlYXiExVFwGBRwEARICd5QO/ncG3kX1PwzOkhgEkJ3sIvrX0b+HHOHq/FAgrNK+wU6zsDv0yhElBqAl6cAK0N4N5av0xpKkDQclKgJfg3C7BJaboHbFOYdgGmhnNARa2J03fBijkwkWpi0rk4yiAa56aa4uCZmJueI0UAs/jNGUVAtNDLaxE5IuqRHC9MtCVEbGzjxyTU7Pw5Qu+ww/ZgXz5ireTjMynfAAAAAElFTkSuQmCC") no-repeat center / 16px 16px;
+}
 
-.mode { font-style: italic; color: #4d86b0; }
+/* hover line, and the module stays marked while its card is open */
+.module:hover, .module.open, .item:hover, .scratchpad.focused { box-shadow: inset 0 1px #dce5ef; }
+/* the focused workspace in bold, the urgent one in red */
+.workspaces .item.focused { box-shadow: inset 0 1px #dce5ef; }
+.workspaces .item.focused label { font-weight: bold; }
+.workspaces .item.urgent label { color: #d5757d; }
+
+.mode { font-style: italic; color: #6a95b9; }
 
 /* red only for states that need attention */
-.recording label, .critical label, .urgent label { color: #bf616a; }
-/* the AI logo is dim while no agent works; its colour changes slowly, so
-   the moment between one turn and the next does not blink */
-.providers label { transition: color 2s; }
-.providers:not(.working):not(.urgent) label { color: #7f93a3; }
+.recording label, .critical label, .urgent label { color: #d5757d; }
 
 /* the card under the hovered module */
 .card {
   min-width: 360px;   /* 40 characters of this font, the labels' limit */
   background-color: #16242d;
-  border: 1px solid #d6e2ee;
+  border: 1px solid #dce5ef;
   border-radius: 8px;
   padding: 6px 12px;
   margin-top: 6px;
@@ -85,7 +92,7 @@ label { padding: 0; margin: 0; }
    and a pill on the right, the accent when on */
 .card .toggles { margin-top: 16px; }
 .card .toggle { padding: 4px 0; }
-.card .toggle .detail { color: #8bc9eb; font-size: 12px; }
+.card .toggle .detail { color: #89c5dd; font-size: 12px; }
 .card switch {
   min-width: 40px;
   min-height: 22px;
@@ -97,14 +104,14 @@ label { padding: 0; margin: 0; }
   box-shadow: none;
   outline: none;
 }
-.card switch:checked { background-color: #4d86b0; }
+.card switch:checked { background-color: #6a95b9; }
 .card switch slider {
   min-width: 22px;
   min-height: 22px;
   margin: 0;
   border: none;
   border-radius: 50%;
-  background-color: #d6e2ee;
+  background-color: #dce5ef;
   background-image: none;
   box-shadow: none;
 }
@@ -128,18 +135,20 @@ label { padding: 0; margin: 0; }
 .card .rows { margin-top: 16px; }
 .card .rows .section + .section { margin-top: 12px; }
 .card .rows .row { padding: 4px 0; }
-.card .rows .detail { color: #8bc9eb; font-size: 12px; }
+.card .rows .detail { color: #89c5dd; font-size: 12px; }
 /* a row with a meter: a thin bar between its two lines, filled to what
    is used of an allowance */
 .card .rows .meter { margin: 4px 0 3px; }
 .card .rows .meter trough { min-height: 4px; border: none; border-radius: 2px; background-color: #243d56; }
-.card .rows .meter progress { min-height: 4px; border: none; margin: 0; border-radius: 2px; background-color: #4d86b0; }
+.card .rows .meter progress { min-height: 4px; border: none; margin: 0; border-radius: 2px; background-color: #6a95b9; }
 /* a row that names what the ones under it are of (a provider and its
    plan): apart from the rows before it */
 .card .rows .row.provider:not(:first-child) { margin-top: 12px; }
+.card .rows .row-link { padding: 2px 6px; border-radius: 3px; color: #89c5dd; }
+.card .rows .row-link:hover, .card .rows .row-link:focus-visible { background-color: #304860; }
 /* the mouse actions: small, in blue, the button as a badge, two per row */
 .hints { margin-top: 12px; }
-.hints label { font-size: 11px; color: #8bc9eb; }
+.hints label { font-size: 11px; color: #89c5dd; }
 .hint { min-width: 180px; }
 .hints .key {
   font-size: 9px;
@@ -147,7 +156,7 @@ label { padding: 0; margin: 0; }
   padding: 2px 6px;
   margin: 2px 8px 2px 0;
   color: #16242d;
-  background-color: #8bc9eb;
+  background-color: #89c5dd;
   border-radius: 3px;
 }
 
@@ -165,7 +174,7 @@ label { padding: 0; margin: 0; }
 /* the week row and the cells: grid lines, on cells a touch wider
    than tall, to fill the card's width */
 .calendar .weekday { font-size: 11px; padding-bottom: 6px; }
-.calendar .weekday.weekend { color: #8bc9eb; }
+.calendar .weekday.weekend { color: #89c5dd; }
 .calendar .day {
   min-width: 44px;
   min-height: 30px;
@@ -176,42 +185,42 @@ label { padding: 0; margin: 0; }
 .calendar .day.outside { color: #304860; }
 .calendar .day.today { background-color: #243d56; font-weight: bold; }
 /* a day with an event: a line under its number, in the light blue */
-.calendar .day.event { box-shadow: inset 0 -3px #8bc9eb; }
+.calendar .day.event { box-shadow: inset 0 -3px #89c5dd; }
 .calendar .day.event.outside { box-shadow: inset 0 -3px #304860; }
 /* the month's events under the grid: a line each, where it is under it
    in the light blue; the ones gone by dimmed */
 .calendar .events { margin-top: 12px; }
 .calendar .events .event { padding: 4px 6px; border-radius: 3px; }
 .calendar .events .event:hover { background-color: #243d56; }
-.calendar .events .event.past .title { color: #4d86b0; }
-.calendar .events .detail { color: #8bc9eb; font-size: 12px; }
+.calendar .events .event.past .title { color: #6a95b9; }
+.calendar .events .detail { color: #89c5dd; font-size: 12px; }
 
 /* the tray menus: popovers in the bar's colours */
 popover.tray-menu > contents {
   background-color: #16242d;
-  border: 1px solid #d6e2ee;
+  border: 1px solid #dce5ef;
   border-radius: 6px;
   padding: 4px 0;
 }
 popover.tray-menu modelbutton { padding: 4px 12px; min-height: 0; }
 popover.tray-menu modelbutton:hover { background-color: #304860; }
-popover.tray-menu modelbutton:disabled label { color: #7f93a3; }
-popover.tray-menu separator { background-color: #4d86b0; min-height: 1px; margin: 4px 0; }
+popover.tray-menu modelbutton:disabled label { color: #8098ad; }
+popover.tray-menu separator { background-color: #6a95b9; min-height: 1px; margin: 4px 0; }
 
 /* the picker: the launcher, the window switcher, `lintel-bar pick` */
 .picker {
   background-color: #16242d;
-  border: 1px solid #d6e2ee;
+  border: 1px solid #dce5ef;
   border-radius: 8px;
   padding: 8px;
 }
-.picker .head { margin-bottom: 6px; border-bottom: 1px solid #4d86b0; }
-.picker .prompt { font-weight: bold; color: #8bc9eb; padding: 6px 0 6px 8px; }
+.picker .head { margin-bottom: 6px; border-bottom: 1px solid #6a95b9; }
+.picker .prompt { font-weight: bold; color: #89c5dd; padding: 6px 0 6px 8px; }
 .picker entry { font-weight: bold; padding: 6px 8px; }
 .picker .row { padding: 4px 8px; border-radius: 4px; min-height: 24px; }
 .picker .row.selected { background-color: #304860; }
 /* the hover shows as the selection, since it moves it */
-.picker .row .detail { color: #8bc9eb; font-size: 12px; margin-left: 8px; }
+.picker .row .detail { color: #89c5dd; font-size: 12px; margin-left: 8px; }
 /* a line shown whole (the notifications' history): the icon, the
    label (`.title`) and the detail under it, wrapped; the detail has no
    margin of a detail beside the label */
@@ -224,12 +233,12 @@ popover.tray-menu separator { background-color: #4d86b0; min-height: 1px; margin
 /* the notifications: the modules' .card, under the bar at the right;
    the frame says the urgency */
 .notification.low { border-color: #304860; }
-.notification.critical { border-color: #bf616a; }
+.notification.critical { border-color: #d5757d; }
 .notification .summary { font-weight: bold; }
-.notification .body { color: #c0cdd9; }
+.notification .body { color: #c7d2de; }
 .notification progressbar { margin-top: 6px; }
 .notification progressbar trough { background-color: #304860; min-height: 8px; border: none; }
-.notification progressbar progress { background-color: #8bc9eb; min-height: 8px; border: none; margin: 0; }
+.notification progressbar progress { background-color: #89c5dd; min-height: 8px; border: none; margin: 0; }
 .notification .actions { margin-top: 8px; }
 .notification .actions button { padding: 2px 10px; border-radius: 3px; background-color: #304860; }
-.notification .actions button label { color: #d6e2ee; }
+.notification .actions button label { color: #dce5ef; }

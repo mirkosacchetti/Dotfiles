@@ -14,3 +14,7 @@ export PATH="$HOME/.local/bin:$PATH"
 if [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ] && [ "$XDG_VTNR" = "1" ]; then
   exec sway 2> ~/.sway.log
 fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/m/.local/bin:$PATH"

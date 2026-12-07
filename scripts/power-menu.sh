@@ -2,7 +2,7 @@
 # Power menu in the bar's picker, for the launcher entry (the bar's
 # controls card has the same actions as buttons).
 
-ICONS=/home/m/Dotfiles/applications/icons
+ICONS=/home/m/Code/Dotfiles/applications/icons
 
 # "label<TAB>icon<TAB>command"; the first row is the preselected one
 ACTIONS=(

@@ -1,8 +1,8 @@
-# Lumon (Omarchy 4)
+# Nord Lumon: Lumon's grounds, Nord's colours
 [colors.primary]
 background = "#16242d"
-foreground = "#d6e2ee"
-dim_foreground = "#4d86b0"
+foreground = "#dce5ef"
+dim_foreground = "#8098ad"
 
 [colors.cursor]
 text = "#16242d"
@@ -14,30 +14,30 @@ cursor = "#f2fcff"
 
 [colors.selection]
 text = "CellForeground"
-background = "#243d56"
+background = "#304860"
 
 [colors.search.matches]
-foreground = "CellBackground"
-background = "#6fa4c9"
+foreground = "#16242d"
+background = "#89c5dd"
 
 [colors.normal]
-black = "#16242d"
-red = "#4d86b0"
-green = "#5e95bc"
-yellow = "#6fa4c9"
-blue = "#6fb8e3"
-magenta = "#8bc9eb"
-cyan = "#b4e4f6"
-white = "#d6e2ee"
+black = "#1c2f3e"
+red = "#d5757d"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#6a95b9"
+magenta = "#b48ead"
+cyan = "#89c5dd"
+white = "#dce5ef"
 
 [colors.bright]
-black = "#304860"
-red = "#73a6cb"
-green = "#86b7d8"
-yellow = "#9dcae5"
-blue = "#f2fcff"
-magenta = "#b1d8ee"
-cyan = "#d1eef8"
+black = "#8098ad"
+red = "#ea878f"
+green = "#b6d19f"
+yellow = "#ffdf9e"
+blue = "#7ca8cc"
+magenta = "#c7a0c0"
+cyan = "#9cd8f1"
 white = "#f2fcff"
 
 [env]

@@ -55,10 +55,11 @@ anyway).
     usage.py [--force] [--all] [PROVIDER ...]
         --all       every provider's record too: configured or not,
                     subscribed or not, and why
-        PROVIDER    anthropic, openai, ollama, codex, kimi, zai
+        PROVIDER    anthropic, openai, codex, agy, ollama, kimi, zai
 """
 
 import json
+import math
 import sys
 import time
 
@@ -69,6 +70,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import NamedTuple
 
+import usage_agy
 import usage_anthropic
 import usage_codex
 import usage_kimi
@@ -78,7 +80,7 @@ import usage_zai
 from usage_lib import Record, collect, described, sample
 
 # in the order they are shown
-PROVIDERS = [usage_anthropic, usage_openai, usage_codex, usage_ollama, usage_kimi, usage_zai]
+PROVIDERS = [usage_anthropic, usage_openai, usage_codex, usage_agy, usage_ollama, usage_kimi, usage_zai]
 # from here a limit is nearly spent: its meter in red
 ALERT = 90
 # the span of samples a pace is measured over, and the least that gives
@@ -261,12 +263,13 @@ def limit_row(limit, samples, now, old=False):
     """A limit as the card's row: its meter, when it starts again and when
     it ends at the pace of the `samples` (an end passed not said when the
     measure is `old`, shown as old: as of …), then its note: the note is
-    what the card cuts. A percent under 100 is never shown as 100: what is
-    nearly spent is not spent."""
-    used = round(limit.percent) if limit.percent >= 100 else min(round(limit.percent), 99)
+    what the card cuts. The percent to a tenth, never rounded up: under
+    100 it is never shown as 100, what is nearly spent is not spent."""
+    used = 100 if limit.percent >= 100 else min(math.floor(limit.percent * 10) / 10, 99.9)
+    shown = f"{used:.1f}".removesuffix(".0")
     until, reset = moments(limit, samples, now, old)
     return {
-        "title": f"{limit.label} · " + (f"{limit.used} ({used}%)" if limit.used else f"{used}%"),
+        "title": f"{limit.label} · " + (f"{limit.used} ({shown}%)" if limit.used else f"{shown}%"),
         "percent": used,
         "detail": " · ".join(filter(None, [until, limit.note])),
         "reset": reset,
@@ -287,6 +290,7 @@ def rows_of(record, now):
         "openai": "https://chatgpt.com/settings/usage",
         "codex": "https://chatgpt.com/codex/settings/usage",
         "anthropic": "https://claude.ai/settings/usage",
+        "agy": "https://one.google.com/ai/credits",
         "ollama": "https://ollama.com/settings",
     }.get(record.id)
     if link:

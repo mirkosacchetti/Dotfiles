@@ -2,7 +2,7 @@
 Type=Application
 Name=Screen Recorder
 Comment=Start or stop a region screen recording
-Exec=/home/m/Dotfiles/scripts/record-toggle.sh
-Icon=/home/m/Dotfiles/applications/icons/screen-recorder.png
+Exec=/home/m/Code/Dotfiles/scripts/record-toggle.sh
+Icon=/home/m/Code/Dotfiles/applications/icons/screen-recorder.png
 Terminal=false
 Categories=Utility;

@@ -6,7 +6,7 @@
 # countdowns to stop. The bar shows the pomodoro and the countdowns while
 # they run.
 
-ICON=/home/m/Dotfiles/applications/icons/timer.png
+ICON=/home/m/Code/Dotfiles/applications/icons/timer.png
 
 # "text<TAB>command"
 LINES=()

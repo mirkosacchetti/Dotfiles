@@ -1,4 +1,4 @@
-# The bar (~/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml): one window per
+# The bar (~/Code/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml): one window per
 # output, follows hotplugs by itself. sway starts the service from its
 # config, after importing its own sockets into the manager's environment,
 # so the bar never races the session's startup; the service brings it

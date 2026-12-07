@@ -15,7 +15,7 @@ set $menu /home/m/.local/bin/lintel-bar launch
 set $term alacritty
 set $browser chromium
 
-#output * bg /home/m/Dotfiles/images/Nighthawks_by_Edward_Hopper_1942.jpg fill
+#output * bg /home/m/Code/Dotfiles/images/Nighthawks_by_Edward_Hopper_1942.jpg fill
 output * bg "#16242d" solid_color
 
 ###########  
@@ -63,9 +63,9 @@ output "LG Electronics LG HDR 4K 0x00006D62" {
 # suspends standalone; logind lid handling is off (systemd/logind-lid.conf).
 # output-watch.sh re-runs the same decision on monitor hotplug, so undocking
 # with the lid already closed suspends instead of leaving the machine awake.
-bindswitch --reload --locked lid:on exec /home/m/Dotfiles/scripts/lid-eval.sh
+bindswitch --reload --locked lid:on exec /home/m/Code/Dotfiles/scripts/lid-eval.sh
 bindswitch --reload --locked lid:off output $laptop_display enable
-exec /home/m/Dotfiles/scripts/output-watch.sh
+exec /home/m/Code/Dotfiles/scripts/output-watch.sh
 
 ###########  
 ### system
@@ -97,15 +97,15 @@ bindsym XF86AudioPlay exec playerctl play-pause
 bindsym XF86AudioNext exec playerctl next
 bindsym XF86AudioPrev exec playerctl previous
 # the focused screen, external ones over DDC/CI (scripts/brightness.sh)
-bindsym XF86MonBrightnessDown exec /home/m/Dotfiles/scripts/brightness.sh set 5%-
-bindsym XF86MonBrightnessUp exec /home/m/Dotfiles/scripts/brightness.sh set 5%+
+bindsym XF86MonBrightnessDown exec /home/m/Code/Dotfiles/scripts/brightness.sh set 5%-
+bindsym XF86MonBrightnessUp exec /home/m/Code/Dotfiles/scripts/brightness.sh set 5%+
 bindsym XF86Display exec swaymsg output "eDP-1" toggle
 # capture: region to clipboard, focused screen to ~/Pictures/screenshots + clipboard
-bindsym Print exec /home/m/Dotfiles/scripts/screenshot-region.sh
-bindsym control+Print exec /home/m/Dotfiles/scripts/screenshot-screen.sh
-bindsym $alt+Print exec /home/m/Dotfiles/scripts/screenshot-window.sh
-bindsym $mod+shift+Print exec /home/m/Dotfiles/scripts/record-toggle.sh
-bindsym $mod+Print exec /home/m/Dotfiles/scripts/qr-capture.sh
+bindsym Print exec /home/m/Code/Dotfiles/scripts/screenshot-region.sh
+bindsym control+Print exec /home/m/Code/Dotfiles/scripts/screenshot-screen.sh
+bindsym $alt+Print exec /home/m/Code/Dotfiles/scripts/screenshot-window.sh
+bindsym $mod+shift+Print exec /home/m/Code/Dotfiles/scripts/record-toggle.sh
+bindsym $mod+Print exec /home/m/Code/Dotfiles/scripts/qr-capture.sh
 bindsym $mod+grave exec nautilus
 
 ###########
@@ -138,10 +138,10 @@ bindsym $mod+control+r reload
 ### right hand: edit and resize
 bindsym $mod+q kill
 bindsym $mod+w focus mode_toggle
-bindsym $mod+e exec /home/m/Dotfiles/scripts/float-toggle.sh
+bindsym $mod+e exec /home/m/Code/Dotfiles/scripts/float-toggle.sh
 bindsym $mod+r sticky toggle
 bindsym $mod+control+h move scratchpad
-bindsym $mod+h exec /home/m/Dotfiles/scripts/scratchpad-ctl.sh toggle
+bindsym $mod+h exec /home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh toggle
 
 bindsym $mod+a split vertical
 bindsym $mod+s layout toggle splitv splith
@@ -162,9 +162,9 @@ bindsym $mod+p focus next
 bindsym $mod+j focus left
 bindsym $mod+control+j move left
 # on a scratchpad window k/l step through the scratchpad instead
-bindsym $mod+k exec /home/m/Dotfiles/scripts/scratchpad-ctl.sh next --else 'focus down'
+bindsym $mod+k exec /home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh next --else 'focus down'
 bindsym $mod+control+k move down
-bindsym $mod+l exec /home/m/Dotfiles/scripts/scratchpad-ctl.sh prev --else 'focus up'
+bindsym $mod+l exec /home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh prev --else 'focus up'
 bindsym $mod+control+l move up
 bindsym $mod+semicolon focus right
 bindsym $mod+control+semicolon move right
@@ -209,7 +209,6 @@ assign [app_id="cards.random.Mailer"] workspace $ws_mail
 assign [app_id="com.transmissionbt*"] workspace $ws_stuff
 assign [app_id="beekeeper-studio"] workspace $ws_stuff
 assign [app_id="sublime_merge"] workspace $ws_stuff
-assign [app_id="cards.random.Coordinatore"] workspace A
 # only while still tiling, like the scratchpad rule below: a reload must not
 # resize them again
 # default_floating_border only covers windows that map floating: one made
@@ -218,13 +217,16 @@ assign [app_id="cards.random.Coordinatore"] workspace A
 # float-toggle.sh. NautilusPreviewer is sushi, the file preview in nautilus.
 for_window [app_id="^(org.pulseaudio.pavucontrol|nwg-displays)$" tiling] floating enable, border normal, resize set 88 ppt 88 ppt, move position center
 for_window [app_id="^(blueman-manager|org.gnome.Calculator|org.gnome.NautilusPreviewer)$"] floating enable, border normal
-# music players (cmus, mascarpone), bitwarden, telegram, obsidian, jarvis and the coder
-# assistant (scripts/jarvis.sh, scripts/coder.sh) live in
+# browser picture-in-picture: Firefox titles it "Picture-in-Picture",
+# Chromium "Picture in picture"; only while tiling, like the rules above
+for_window [title="Picture[- ]in[- ][Pp]icture$" tiling] floating enable, border none, resize set 40 ppt 40 ppt
+# music players (cmus, mascarpone), bitwarden, telegram, obsidian, the operator and the coder
+# assistant (scripts/operator.sh, scripts/coder.sh) live in
 # the scratchpad (scripts/scratchpad-ctl.sh), with a border but no title
 # bar (the bar shows the title, with the scratchpad's icon); only while
 # still tiling, i.e. new: after a reload sway runs for_window again on the
 # next title change, which would pop the player up at every new song
-for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|jarvis|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt, move position center
+for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|operator|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt, move position center
 
 ###########  
 ### style
@@ -234,24 +236,24 @@ font pango:JetBrainsMono Nerd Font, bold 10
 #gaps outer 0
 default_border none
 default_floating_border normal
-# Lumon palette (from Omarchy 4), keeping the original Nord-era variable names
+# Nord Lumon: Lumon's grounds, Nord's colours
 set $black                #16242d
 set $dark_gray            #1b2d40
 set $gray                 #243d56
 set $light_gray           #304860
-set $darkest_white        #d6e2ee
+set $darkest_white        #dce5ef
 # focused tab/titlebar: inverted foreground/background instead of Lumon's bright active-tab blue
-set $darker_white         #d6e2ee
+set $darker_white         #dce5ef
 set $white                #f2fcff
-set $teal                 #b4e4f6
+set $teal                 #8fbcbb
 set $off_blue             #6fb8e3
-set $glacier              #8bc9eb
-set $blue                 #5e95bc 
-set $red                  #4d86b0
-set $orange               #8bc9eb
-set $yellow               #6fa4c9
-set $green                #5e95bc
-set $purple               #8bc9eb
+set $glacier              #89c5dd
+set $blue                 #6a95b9
+set $red                  #d5757d
+set $orange               #d08770
+set $yellow               #ebcb8b
+set $green                #a3be8c
+set $purple               #b48ead
 #                          border           background      text            indicator       child_border
  client.focused            $black           $darker_white   $black          $darkest_white  $darkest_white
  client.focused_tab_title  $black           $darker_white   $black                          
@@ -264,7 +266,7 @@ set $purple               #8bc9eb
 ###########  
 ### bar
 ###########  
-# lintel-bar (~/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml,
+# lintel-bar (~/Code/Projects/lintel/lintel-bar, config in linux/lintel/bar.toml,
 # the lintel-bar user service): one bar per output, it follows hotplugs by
 # itself. (The agents' service, lintel, is enabled in the user manager and
 # starts with the session, whatever sway does.) The exec
@@ -286,18 +288,19 @@ exec_always systemctl --user start lintel-bar.service
 ###########  
 exec chromium
 exec betterbird
+exec /home/m/.local/bin/mailer --hidden
 exec Telegram
-# manual lock only; swayidle just powers displays off after 10 min idle
-bindsym $mod+Escape exec swaylock
-exec swayidle -w timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"'
+# manual lock only; swayidle just powers displays off after 10 min idle,
+# and not while an external output is on (idle-off.sh)
+# bindsym $mod+Escape exec swaylock
+exec swayidle -w timeout 600 /home/m/Code/Dotfiles/scripts/idle-off.sh resume 'swaymsg "output * power on"'
 # clipboard history (omarchy-style manager on Super+Ctrl+V); sensitive copies are skipped
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
-bindsym $mod+control+v exec /home/m/Dotfiles/scripts/clipboard-picker.sh
+bindsym $mod+control+v exec /home/m/Code/Dotfiles/scripts/clipboard-picker.sh
 # omarchy-style notification controls: dismiss / dismiss all / invoke / history replay / DND
 bindsym $mod+shift+comma exec /home/m/.local/bin/lintel-bar notifications close
 bindsym $mod+shift+control+comma exec /home/m/.local/bin/lintel-bar notifications close-all
 bindsym $mod+alt+comma exec /home/m/.local/bin/lintel-bar notifications action
 bindsym $mod+shift+alt+comma exec /home/m/.local/bin/lintel-bar notifications pop
 bindsym $mod+control+alt+comma exec /home/m/.local/bin/lintel-bar notifications toggle
-

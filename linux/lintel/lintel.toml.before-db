@@ -1,0 +1,24 @@
+# lintel: the service of the coding agents (~/Code/Projects/lintel/lintel).
+# lintel-agents reads this file too; the bar has its own beside it,
+# bar.toml. What is not said here is the default (see the example,
+# ~/Code/Projects/lintel/lintel/config/lintel.toml).
+
+[projects]
+# roots = ["~/Code/Projects"]
+# the sway workspace the agents' terminals (their tmux sessions) are on
+workspace = "A"
+
+[agents]
+# a notification when an agent needs you, is done or is lost; its "Open"
+# goes to the agent's terminal
+# notify = true
+# opens a terminal on a command, which is appended
+terminal = "alacritty -e"
+# asks to choose among lines, as `lintel-bar pick` does
+# picker = "lintel-bar pick"
+# a task is long after this many minutes: its stopwatch turns red in the
+# dashboard
+# long_task = 15
+# the role told on the project's board each time another agent in a role
+# has been at its task that long again: it asks that agent about it
+long_task_to = "designer"

@@ -2,9 +2,9 @@
 Type=Application
 Name=Coder Assistant
 GenericName=Coding assistant
-Comment=opencode in ~/Agents/Coder on the Mac's local model (opens in the scratchpad)
-Exec=/home/m/Dotfiles/scripts/coder.sh
-Icon=/home/m/Dotfiles/applications/icons/coder.png
+Comment=opencode in ~/Code/Agents/Coder on the Mac's local model (opens in the scratchpad)
+Exec=/home/m/Code/Dotfiles/scripts/coder.sh
+Icon=/home/m/Code/Dotfiles/applications/icons/coder.png
 Terminal=false
 StartupWMClass=coder
 SingleMainWindow=true

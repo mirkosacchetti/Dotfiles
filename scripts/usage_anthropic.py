@@ -158,6 +158,12 @@ def limits_of(payload, now=None):
         if used is not None and not any(l.label == label for l in out):
             out.append(Limit(label, used, moment(resets_at), words, length=length, amount=amount, cap=cap))
 
+    def precise(of, key):
+        """The unrounded value beside the rounded one, when it is there
+        (`utilization_precise`, `percent_precise`): 99.7 is not 100."""
+        value = of.get(f"{key}_precise")
+        return value if number(value) is not None else of.get(key)
+
     entries = [e for e in payload.get("limits") or [] if isinstance(e, dict)] if isinstance(payload.get("limits"), list) else []
 
     def unscoped(which):
@@ -166,21 +172,21 @@ def limits_of(payload, now=None):
     for key, which, label in (("five_hour", "session", "Session (5h)"), ("seven_day", "weekly", "Weekly")):
         bucket = payload.get(key)
         if isinstance(bucket, dict):
-            add(label, bucket.get("utilization"), bucket.get("resets_at"), LENGTHS[which])
+            add(label, precise(bucket, "utilization"), bucket.get("resets_at"), LENGTHS[which])
         elif unscoped(which):
-            add(label, unscoped(which).get("percent"), unscoped(which).get("resets_at"), LENGTHS[which])
+            add(label, precise(unscoped(which), "percent"), unscoped(which).get("resets_at"), LENGTHS[which])
     for entry in entries:
         scope = entry.get("scope") if isinstance(entry.get("scope"), dict) else {}
         model = scope.get("model") if isinstance(scope.get("model"), dict) else {}
         name = str(model.get("display_name") or model.get("id") or "").strip()
         which = window(str(entry.get("kind") or ""))
         if name:
-            add(f"{name} {which}".strip(), entry.get("percent"), entry.get("resets_at"), LENGTHS.get(which, 0))
+            add(f"{name} {which}".strip(), precise(entry, "percent"), entry.get("resets_at"), LENGTHS.get(which, 0))
     # the windows a model had before the array: null on an account that has it
     for key, name in (("seven_day_opus", "Opus weekly"), ("seven_day_sonnet", "Sonnet weekly")):
         bucket = payload.get(key)
         if isinstance(bucket, dict):
-            add(name, bucket.get("utilization"), bucket.get("resets_at"), LENGTHS["weekly"])
+            add(name, precise(bucket, "utilization"), bucket.get("resets_at"), LENGTHS["weekly"])
     # usage paid beyond the plan, when the account has turned it on: a
     # month's
     extra = payload.get("extra_usage")

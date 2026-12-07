@@ -12,7 +12,7 @@
 [bar]
 height = 28
 card_width = 360
-scripts = "/home/m/Dotfiles/scripts"   # $S in the commands
+scripts = "/home/m/Code/Dotfiles/scripts"   # $S in the commands
 leave_delay_ms = 150     # a card stays this long after the pointer leaves
 coalesce_ms = 100
 
@@ -35,7 +35,7 @@ long_break_minutes = 15
 pomodori_until_long = 4
 pomodori_per_session = 10
 display = "minutes"                   # "seconds" shows mm:ss and wakes every second
-on_phase_end = "pw-play --volume 0.5 /home/m/Projects/pomidore/assets/bell.mp3"
+on_phase_end = "pw-play --volume 0.5 /home/m/Code/Projects/pomidore/assets/bell.mp3"
 zen = true                            # work phase: the bar away, the notifications held
 
 # ---- sources: listeners (the script itself emits on events) ------------
@@ -168,11 +168,11 @@ name = "timer"
 kind = "timer"
 
 # AI Providers Meter: what is used of the subscriptions the coding agents
-# run on (Anthropic, Codex, Ollama Cloud, Kimi, Z.ai), only those there is
-# one of on this machine. Asked when the card opens (not again within a
-# minute) and every ten minutes, so that the card knows each limit's pace
-# and says when it would end at it; usage.py and its collectors
-# (usage_NAME.py) say how
+# run on (Anthropic, OpenAI through OpenCode, Codex, Antigravity, Ollama
+# Cloud, Kimi, Z.ai), only those there is one of on this machine. Asked
+# when the card opens (not again within a minute) and every ten minutes,
+# so that the card knows each limit's pace and says when it would end at
+# it; usage.py and its collectors (usage_NAME.py) say how
 [[source]]
 name = "usage"
 kind = "command"
@@ -278,6 +278,8 @@ items = [{ text = "Next track", command = "playerctl next" }]
 name = "title"
 title = "Window"
 side = "center"
+# only on the bar of the output that has the focus
+per_output = "sway.output"
 # the scratchpad's icon instead of the window's while a scratchpad window
 # has the focus
 text = "{scratchpad.class|if:󰄷|or:} {sway.title}"
@@ -298,19 +300,18 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 # AI Providers Meter (the `usage` source above): in the card, under each
 # provider's name and plan, a meter for each of its limits, filled to what
 # is used of it, and under it when it starts again. Only
-# the providers with a subscription are there
+# the providers with a subscription are there. The logo has no colour by
+# the agents' state: that is lintel's tray item's
 [[module]]
 name = "providers"
 side = "right"
 title = "AI Providers Meter"
 text = "󰚩"
-# red while something waits for you (a designer's ask, an agent stopped
-# on a permission or a question), lit while an agent works, else dim
-class = "{agents.asks|if:urgent} {agents.blocked|if:urgent} {agents.working|if:working} {agents.starting|if:working}"
 
 [module.rows]
 items = "usage.rows"
 title = "{title}"
+link = "{link}"
 detail = "{detail}"
 aside = "{reset}"
 meter = "{percent}"

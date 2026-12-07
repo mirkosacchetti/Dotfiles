@@ -6,8 +6,10 @@ with.
 
 Subscribed: ollama.com, asked with that key, says what is left
 (/api/balance: of the credits the plan includes each month, in dollars,
-or, on an older plan, of its session and its week), the tokens spent in the period
-(/api/usage) and the plan's name (/api/me).
+and of those bought apart; or, on an older plan, of its session and its
+week), the dollars spent in the period (/api/usage) and the plan's name
+(/api/me). The percent is of the budget: the allowance and the credits
+bought.
 """
 
 import sys
@@ -31,25 +33,16 @@ def credential():
     return Credential(found=True, source=source, token=key)
 
 
-def tokens(n):
-    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
-        if n >= size:
-            return f"{n / size:.3g}{unit}"
-    return str(int(n))
-
-
 def spent_since(key, start):
-    """The tokens of the days from `start` (ISO) on, in words; "" when the
-    history cannot be asked. The day the period began counts whole."""
+    """The dollars spent from `start` (ISO) on, from the daily history; None
+    when it cannot be asked. The day the period began counts whole."""
     try:
         history = fetch(f"{API}/usage?range=30d", key)
     except Failed:
-        return ""
+        return None
     buckets = history.get("buckets") if isinstance(history, dict) else None
     buckets = [b for b in buckets or [] if isinstance(b, dict) and str(b.get("from") or "")[:10] >= start[:10]]
-    read = sum(number(b.get("input_tokens")) or 0 for b in buckets)
-    written = sum(number(b.get("output_tokens")) or 0 for b in buckets)
-    return f"{tokens(read)} in, {tokens(written)} out" if read or written else ""
+    return sum(number(b.get("usage_usd")) or 0 for b in buckets)
 
 
 def limits_of(balance, key):
@@ -61,27 +54,29 @@ def limits_of(balance, key):
         left = percent(window.get("remaining_percent"))
         if left is not None:
             out.append(Limit(label, 100 - left, moment(window.get("resets_at")), length=length))
-    # a current plan: credits each month, in dollars
+    # a current plan: credits each month, in dollars; the budget is the
+    # plan's allowance and the credits bought apart, so what is spent counts
+    # against all the money there is for the month
     left, allowance = number(included.get("balance_usd")), number(included.get("allowance_usd"))
     if left is not None and allowance:
         period = included.get("period") if isinstance(included.get("period"), dict) else {}
-        used = max(0.0, allowance - left)
+        bought = number(balance["purchased"].get("balance_usd")) if isinstance(balance.get("purchased"), dict) else None
+        used = spent_since(key, str(period.get("from") or ""))
+        if used is None:
+            used = max(0.0, allowance - left)
+        budget = max(allowance, used) + (bought or 0)
         out.append(
             Limit(
-                "Credits",
-                min(100.0, 100 * used / allowance),
+                "Budget",
+                min(100.0, 100 * used / budget),
                 moment(period.get("until")),
-                used=f"${used:,.2f} of ${allowance:,.0f}",
-                note=spent_since(key, str(period.get("from") or "")),
+                used=f"${used:,.2f} of ${budget:,.2f}",
+                note=f"${bought:,.2f} bought left" if bought else "",
                 length=seconds_between(moment(period.get("from")), moment(period.get("until"))),
                 amount=used,
-                cap=allowance,
+                cap=budget,
             )
         )
-    # credits bought apart from the plan: what is left of them, no allowance
-    bought = number(balance["purchased"].get("balance_usd")) if isinstance(balance.get("purchased"), dict) else None
-    if bought and out:
-        out[-1].note = " · ".join(filter(None, [out[-1].note, f"${bought:,.2f} bought left"]))
     return out
 
 

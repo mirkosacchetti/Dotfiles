@@ -1,0 +1,288 @@
+/* Mailer's style, GTK 4 CSS: the house's palette and its rules
+   (~/Projects/lintel/docs/visual-language.md: what each colour is for,
+   the chosen row, what floats), Alegreya Sans for the
+   interface (the icons are its glyphs), Literata for what is read,
+   JetBrains Mono for what is written. The shapes are Mail's, the Mac's:
+   a row is a dot, who and when, the subject and the text's start, a
+   thin line between two rows, the chosen one a round patch; the head
+   of a message is a round mark, who, what, to whom. Copy
+   to ~/.config/mailer/style.css to change it; the app reads it again
+   when it is saved. AGENTS.md lists the classes. Sizes in rem, in
+   quarters (a thin line is a sixteenth); no colour written outside the
+   palette. */
+
+:root {
+  --bg: #16242d;
+  --fg: #dce5ef;
+  --card: #1c2f3e;
+  --shade: #243d56;
+  --hover: #304860;
+  --accent: #89c5dd;
+  --accent_bg: #6a95b9;
+  --danger: #d5757d;
+  --soft: #c7d2de;
+  /* what is said beside the rest: a date, the text's start, who it was for */
+  --dim: #8098ad;
+  --row_hover: #213647;
+  /* in an open message's text: the font of a heading, and of a machine's
+     words and of lines kept as they are */
+  --reading_heading: "Alegreya Sans";
+  --reading_mono: "JetBrainsMono Nerd Font Propo";
+}
+
+window.mailer {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: "Alegreya Sans";
+  font-size: 1.25rem;
+}
+.mailer * { transition: none; }
+
+/* GTK's theme out of the way: everything here is drawn plain. By the
+   bare element, so that any class below outranks it. */
+button { all: unset; }
+listview, row, scrolledwindow, stack { background: none; color: inherit; }
+row { padding: 0; }
+*:focus, *:focus-visible { outline: none; }
+undershoot, overshoot { background: none; }
+scrollbar { background: none; border: none; }
+scrollbar slider {
+  min-width: 0.25rem;
+  min-height: 2rem;
+  border: none;
+  border-radius: 0.25rem;
+  background-color: var(--hover);
+}
+selection { background-color: var(--accent_bg); color: var(--bg); }
+
+/* the two sides, a thin line between them; the band over them is one
+   across the window */
+.list-pane { min-width: 28rem; border-right: 0.0625rem solid var(--shade); }
+/* three rem whatever the glyphs: another alphabet's are taller */
+.filters, .tabs { background-color: var(--card); min-height: 3rem; }
+.filters { padding: 0 0.375rem; }
+/* under the band the accounts, a row each, a thin line under them */
+.accounts { padding: 0.375rem 0; border-bottom: 0.0625rem solid var(--shade); }
+
+/* a button that is an icon, a filter or something done: on a round
+   patch under the pointer */
+.filter, .action {
+  margin: 0.375rem 0.125rem;
+  padding: 0 0.625rem;
+  border-radius: 0.375rem;
+  color: var(--soft);
+}
+.filter.folder, .action { font-size: 1.5rem; }
+.filter:hover, .action:hover { background-color: var(--shade); color: var(--fg); }
+.action:active { background-color: var(--hover); }
+/* the filters: the lit one in the negative; none lit is everything */
+.filter.lit { background-color: var(--fg); color: var(--bg); }
+/* an account is a number: its row begins with it, which is its key;
+   then its address, and at the right how many of its messages are not
+   read, on the accent */
+.filter.account { margin: 0 0.5rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; }
+.filter.account .number { min-width: 1.75rem; font-weight: bold; }
+.filter.account .count {
+  min-width: 1rem;
+  padding: 0 0.5rem;
+  border-radius: 0.75rem;
+  background-color: var(--accent);
+  color: var(--bg);
+  font-size: 1rem;
+  font-weight: bold;
+}
+/* an account's server being read, and one that cannot be: the colour of its number */
+.filter.account.syncing .number { color: var(--accent); }
+.filter.account.failing .number { color: var(--danger); }
+.filter.account.lit .number { color: var(--bg); }
+.filter.account.lit .count { background-color: var(--bg); color: var(--fg); }
+
+/* a row: a round patch when chosen, the lighter one while the list has
+   the keys (the house's rule: --hover where the keys go, --shade where
+   they do not); a thin line over each, but where a patch is */
+.list { padding: 0.25rem 0; }
+.list > row { margin: 0 0.5rem; border-radius: 0.5rem; }
+.list > row:hover { background-color: var(--row_hover); }
+.list > row:selected { background-color: var(--shade); }
+.list-pane.focus .list > row:selected { background-color: var(--hover); }
+/* at a row's left, the dot of a message not read */
+.mail .dot {
+  min-width: 0.75rem;
+  min-height: 0.75rem;
+  margin: 1rem 0.5rem 0 0.5rem;
+  border-radius: 0.375rem;
+}
+.mail.unread .dot { background-color: var(--accent); }
+/* under it, Mail's arrow for a message answered, or passed on */
+.mail .status { color: var(--dim); font-size: 1.125rem; margin-top: 0.125rem; }
+/* beside it: who and when, then the subject, then the text's start */
+.mail .texts { padding: 0.5rem 0.75rem 0.625rem 0; border-top: 0.0625rem solid var(--shade); }
+.list > row:first-child .texts,
+.list > row:hover .texts, .list > row:hover + row .texts,
+.list > row:selected .texts, .list > row:selected + row .texts { border-top-color: transparent; }
+.mail .facts { font-weight: bold; }
+.mail .aside { color: var(--dim); font-size: 1rem; margin-left: 0.5rem; }
+.mail .preview { color: var(--dim); font-size: 1.125rem; }
+/* a conversation's row says how many messages it has, and the mark Mail has for one */
+.mail .count { color: var(--soft); font-size: 1.125rem; margin-left: 0.5rem; }
+/* on the chosen row the text keeps its colours; what is dim would not
+   read there, and is soft */
+.list > row:selected .aside,
+.list > row:selected .status,
+.list > row:selected .preview { color: var(--soft); }
+
+/* the tabs: each a round patch, the one shown on the page's ground */
+.tabs { padding: 0 0.25rem; }
+.tab { margin: 0.375rem 0.125rem; border-radius: 0.375rem; }
+.tab button { padding: 0 0.25rem 0 0.75rem; color: var(--dim); }
+.tab .close { padding: 0 0.625rem 0 0.25rem; color: var(--hover); }
+.tab:hover { background-color: var(--shade); }
+.tab:hover button { color: var(--fg); }
+.tab:hover .close { color: var(--soft); }
+.tab .close:hover { color: var(--danger); }
+.tab.active { background-color: var(--bg); }
+.tab.active button { color: var(--fg); }
+.tab.active .close { color: var(--dim); }
+
+/* an open message: its head, with its files, a thin line under it;
+   then the text */
+.page { padding: 1.5rem 2rem 1rem 2rem; }
+.card {
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 0.0625rem solid var(--shade);
+}
+/* a conversation's messages one under the other: room and a thin line between two */
+.page .message + .message {
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 0.0625rem solid var(--shade);
+}
+/* where a face would be: a round mark with the sender's letters */
+.avatar {
+  min-width: 3rem;
+  min-height: 3rem;
+  margin-right: 0.75rem;
+  border-radius: 1.5rem;
+  background-color: var(--shade);
+  color: var(--soft);
+  font-weight: bold;
+}
+.card .from { font-weight: bold; }
+/* at the sender's right, the buttons that answer the message and put
+   it away, a gap between the two groups */
+.card .actions { margin: -0.25rem -0.5rem 0 1rem; }
+.card .action { margin: 0; padding: 0.125rem 0.5rem; }
+.actions separator { min-width: 0.5rem; background: none; }
+.card .to { color: var(--dim); font-size: 1.125rem; }
+.card .date { color: var(--dim); font-size: 1rem; margin-left: 1rem; }
+/* at the right of who it was for, the small labels of a message: written
+   as HTML, with pictures on the net, with dots that tell it was opened */
+.marks { margin-left: 1rem; }
+.marks label {
+  margin-left: 0.25rem;
+  padding: 0 0.375rem;
+  border-radius: 0.25rem;
+  background-color: var(--card);
+  color: var(--dim);
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+/* its files: a round patch each */
+.files { margin: 0.75rem 0 0 3.75rem; }
+.file {
+  margin: 0 0.5rem 0.25rem 0;
+  padding: 0.125rem 0.75rem;
+  border-radius: 0.375rem;
+  background-color: var(--card);
+  color: var(--soft);
+}
+.file:hover { background-color: var(--shade); color: var(--fg); }
+.save { color: var(--soft); font-size: 1.5rem; padding: 0 0.5rem; border-radius: 0.375rem; }
+.save:hover { background-color: var(--shade); color: var(--fg); }
+/* the events the message invites to: a line each, then the button of
+   its meeting and the one that keeps it in the calendar */
+.events { margin: 0.75rem 0 0 3.75rem; }
+.events .event .title { color: var(--accent); }
+.events .keep, .events .join {
+  color: var(--soft);
+  font-size: 1.5rem;
+  margin-left: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+}
+.events .keep:hover, .events .join:hover { background-color: var(--shade); color: var(--fg); }
+.events .keep.kept { color: var(--dim); }
+
+/* the text of an open message: one piece, in the reading font, so that
+   it can be chosen from end to end. Its words are not widgets a rule
+   could name: a heading's font and a machine's are --reading_heading and
+   --reading_mono in :root; a link and a list's mark are --accent, what
+   is quoted --soft, the line at its left --hover */
+.body { font-family: "Literata"; font-size: 1.125rem; padding-bottom: 1rem; }
+.rule { min-height: 0.125rem; background-color: var(--shade); }
+/* quoted lines folded away: how many, and a touch shows them */
+.fold { color: var(--accent); background-color: var(--card); border-radius: 0.25rem; padding: 0 0.5rem; }
+.fold:hover { background-color: var(--shade); }
+
+/* a field to type in: GTK's own look taken off */
+entry { background: none; border: none; box-shadow: none; outline: none; min-height: 0; caret-color: var(--fg); }
+entry:focus { background: none; border: none; box-shadow: none; outline: none; }
+
+/* a message being written: the editor, in a font with every letter as
+   wide, and under it the line where vim says its mode */
+.page.draft { padding: 0; }
+.page.draft label.files {
+  margin: 0.75rem 2rem 0;
+  color: var(--soft);
+}
+textview, textview text { background: none; color: inherit; }
+.editor {
+  font-family: "JetBrainsMono Nerd Font Propo", monospace;
+  font-size: 1rem;
+  padding: 1.5rem 2rem;
+  caret-color: var(--accent);
+}
+.vim {
+  font-family: "JetBrainsMono Nerd Font Propo", monospace;
+  font-size: 1rem;
+  min-height: 1.5rem;
+  padding: 0.25rem 2rem;
+  background-color: var(--card);
+  color: var(--accent);
+}
+.tab.draft button:first-child { font-style: italic; }
+/* the tab that follows the list: its name slanted until its message is opened, and it stays */
+.tab.passing button:first-child { font-style: italic; }
+.mail.draft .title { font-style: italic; }
+
+/* the search over the list: a round field */
+.search {
+  margin: 0.5rem 0.5rem 0.25rem 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--card);
+}
+
+/* the picker: it floats over the window, so it has an edge */
+.picker {
+  min-width: 40rem;
+  margin-top: 4rem;
+  padding: 0.5rem;
+  background-color: var(--bg);
+  border: 0.0625rem solid var(--fg);
+  border-radius: 0.5rem;
+}
+.picker .prompt { font-weight: bold; color: var(--accent); padding: 0.25rem 0 0.25rem 0.5rem; }
+.picker entry { font-weight: bold; padding: 0.25rem 0.5rem; }
+.picker .line { padding: 0.25rem 0.5rem; border-radius: 0.25rem; }
+/* the picker has the keys while it is there */
+.picker .line.selected { background-color: var(--hover); }
+.picker .detail { color: var(--accent); font-size: 1rem; margin-left: 0.75rem; }
+
+/* the foot's word: something to put right */
+.notice {
+  background-color: var(--card);
+  border-top: 0.0625rem solid var(--shade);
+  padding: 0.5rem 0.75rem;
+}

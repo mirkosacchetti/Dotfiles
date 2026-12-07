@@ -17,7 +17,7 @@ PlasmoidItem {
     Plasmoid.onActivated: switchInput()
 
     function switchInput() {
-        shell.connectSource("$HOME/Dotfiles/scripts/monitor-input.sh")
+        shell.connectSource("$HOME/Code/Dotfiles/scripts/monitor-input.sh")
     }
 
     // the engine runs a command when its source is connected: disconnected

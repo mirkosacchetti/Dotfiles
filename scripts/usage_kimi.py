@@ -1,18 +1,26 @@
 #!/usr/bin/python3
 """Kimi: a Kimi Code plan.
 
-Configured: Kimi Code has a sign-in
-(~/.kimi-code/credentials/kimi-code.json, or the older ~/.kimi).
+Configured: a key of the plan in ~/.config/keys/kimi_code_api_key (the
+folder fish exports, one file a key; a key of Kimi Platform,
+api.moonshot.ai, is another thing and is not read), which does not
+lapse; else Kimi Code's sign-in. Kimi Code 2.x keeps it where its
+~/.kimi-code/config.toml says (the provider `managed:kimi-code`: its
+oauth key names the file under credentials/, its base_url the region's
+endpoint, api.kimi.ai for the global one and api.kimi.com for China);
+an older one kept credentials/kimi-code.json in ~/.kimi-code or ~/.kimi,
+on api.kimi.com.
 
 Subscribed: Kimi's usage endpoint, asked with it, gives what is used of
 the plan's 5-hour session, of its week and of its month; an account with
 no plan has no windows. The answer names no plan. A sign-in's token is
-Kimi Code's to renew: when it has lapsed the last limits known stand
-until Kimi Code runs again.
+Kimi Code's to renew (it lasts 15 minutes): when it has lapsed the last
+limits known stand until Kimi Code runs again.
 """
 
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 # no __pycache__ beside the scripts
@@ -23,12 +31,36 @@ from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, nu
 ID = "kimi"
 NAME = "Kimi"
 TTL = 60
-ENDPOINT = "https://api.kimi.com/coding/v1/usages"
+# the endpoints of Kimi Code's plan, China's and the global one: a token
+# goes to one of them and nowhere else
+CHINA = "https://api.kimi.com/coding/v1"
+GLOBAL = "https://api.kimi.ai/coding/v1"
+
+
+def signins():
+    """Kimi Code's sign-ins, newest layout first: (its file, its endpoint)."""
+    home = Path.home() / ".kimi-code"
+    try:
+        provider = tomllib.loads((home / "config.toml").read_text(encoding="utf-8"))["providers"]["managed:kimi-code"]
+        key = Path(str(provider["oauth"]["key"])).name
+        base = str(provider.get("base_url") or CHINA).rstrip("/")
+        if key and not key.startswith(".") and base in (CHINA, GLOBAL):
+            yield home / "credentials" / f"{key}.json", base
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    for place in (home, Path.home() / ".kimi"):
+        yield place / "credentials" / "kimi-code.json", CHINA
 
 
 def credential():
-    for place in (Path.home() / ".kimi-code", Path.home() / ".kimi"):
-        kept = read_json(place / "credentials" / "kimi-code.json")
+    try:
+        key = (Path.home() / ".config" / "keys" / "kimi_code_api_key").read_text(encoding="utf-8").strip()
+    except OSError:
+        key = ""
+    if key:
+        return Credential(found=True, source="a key of the plan", token=key, where=GLOBAL)
+    for path, base in signins():
+        kept = read_json(path)
         if isinstance(kept, dict) and kept.get("access_token"):
             lapses = number(kept.get("expires_at")) or 0
             return Credential(
@@ -37,6 +69,7 @@ def credential():
                 token=str(kept["access_token"]),
                 who=str(kept.get("user_id") or kept.get("refresh_token") or ""),
                 paused="paused: kimi renews its token when it runs" if 0 < lapses <= time.time() else "",
+                where=base,
             )
     return Credential(missing="not signed in: kimi login")
 
@@ -86,8 +119,10 @@ def limits_of(body):
     usages = body.get("usages")
     if isinstance(usages, dict):
         out = []
-        # a month's length is not known: its days are not said
-        for key, label, length in (("limit_5h", "Session (5h)", 5 * 3600), ("limit_7d", "Weekly", 7 * 86400), ("limit_month_total", "Monthly", 0), ("limit_month_code", "Code monthly", 0)):
+        # a month's length is not known: its days are not said. Its part
+        # spent through Kimi Code (`limit_month_code`) is a share of the
+        # month, no limit of its own: not shown
+        for key, label, length in (("limit_5h", "Session (5h)", 5 * 3600), ("limit_7d", "Weekly", 7 * 86400), ("limit_month_total", "Monthly", 0)):
             detail = usages.get(key) if isinstance(usages.get(key), dict) else {}
             share = None if isinstance(detail.get("used_ratio"), str) else number(detail.get("used_ratio"))
             if share is not None:
@@ -105,7 +140,7 @@ def limits_of(body):
 
 
 def ask(credential):
-    body = fetch(ENDPOINT, credential.token, timeout=15)
+    body = fetch(credential.where + "/usages", credential.token, timeout=15)
     if not isinstance(body, dict) or not any(k in body for k in ("usages", "usage", "limits")):
         raise Failed("answer not understood")
     limits = limits_of(body)

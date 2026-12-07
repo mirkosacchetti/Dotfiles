@@ -13,14 +13,14 @@
 # (the user's tmux.conf would retitle it) and tmux's status line is off:
 # it is the app's window, not a terminal. The scratchpad script does the
 # bringing up, so the app lives there when sway's for_window puts it in
-# (jarvis.sh, coder.sh).
+# (operator.sh, coder.sh).
 #
 # tmux hands a command to the default shell as one string, which would
 # undo the arguments' quoting (a prompt with newlines), so the session
 # runs this script again, --inside, with the command carried in the
 # environment in bash's own quoting (printf %q), and eval puts it back
 # together exactly.
-SCRATCHPAD=/home/m/Dotfiles/scripts/scratchpad-ctl.sh
+SCRATCHPAD=/home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh
 
 if [ "$1" = --inside ]; then
     eval "exec $TMUX_LAUNCH_CMD"

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MS
+GenericName=Manuscript editor
+GenericName[it]=Editor di manoscritti
+Comment=Open MS in the vi Writing window
+Comment[it]=Apri MS nella finestra di scrittura di vi
+Exec=/home/m/.local/bin/vi --writing /home/m/Writings/MS
+TryExec=/home/m/.local/bin/vi
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=writing;manuscript;scrittura;manoscritto;

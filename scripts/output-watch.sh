@@ -14,7 +14,7 @@ exec 9>"${XDG_RUNTIME_DIR:-/tmp}/output-watch.lock"
 flock -n 9 || exit 0
 
 swaymsg -t subscribe -m '["output"]' | while read -r _; do
-    /home/m/Dotfiles/scripts/lid-eval.sh --settle
+    /home/m/Code/Dotfiles/scripts/lid-eval.sh --settle
     # Floor on the handling rate. Sway emits an output event for every output
     # command, so anything in lid-eval.sh that touches an output can feed an
     # event straight back into this loop; that is exactly what happened once

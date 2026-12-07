@@ -39,3 +39,7 @@ notify = false
 terminal = "alacritty -e"
 # asks to choose among lines, as `lintel-bar pick` does
 # picker = "lintel-bar pick"
+
+[ideas]
+embed = "/home/m/.local/bin/lintel-embed-ollama"
+model = "qwen3-embedding:8b"

@@ -8,7 +8,7 @@ alias python="python3"
 alias vim="nvim"
 alias vi="vim"
 # Aliases as Shortcuts for My Favorite Folders
-alias do="cd ~/Dotfiles"
+alias do="cd ~/Code/Dotfiles"
 alias wn="cd ~/Code/WiNet"
 alias ms="cd ~/Writing/MirkoSacchetti"
 alias co="cd ~/Code"

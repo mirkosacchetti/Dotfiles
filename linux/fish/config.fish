@@ -19,10 +19,10 @@ alias zd="zeditor"
 # Directory shortcuts
 alias d="cd ~/Desktop"
 alias dl="cd ~/Downloads"
-alias do="cd ~/Dotfiles"
+alias do="cd ~/Code/Dotfiles"
 alias wn="cd ~/Code/WiNet"
-alias pr="cd ~/Projects"
-alias ms="cd ~/Writings/MS/"
+alias pr="cd ~/Code/Projects"
+alias ms='"$HOME/.local/bin/vi" --writing ~/Writings/MS'
 alias rr="cd ~/Writings/RR/"
 alias co="cd ~/Code"
 alias cal="cal -3m" # Start weeks on Monday
@@ -121,3 +121,7 @@ function load_my_api_keys
     end
 end
 
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/m/.local/bin" $PATH

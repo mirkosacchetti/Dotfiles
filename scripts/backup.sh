@@ -99,9 +99,9 @@ if mountpoint -q "$MOUNT_POINT"; then
     --include "$HOME/Audio/" \
     --include "$HOME/Books/" \
     --include "$HOME/Pictures/" \
-    --include "$HOME/Projects/" \
+    --include "$HOME/Code/Projects/" \
     --include "$HOME/Prompts/" \
-    --include "$HOME/Hacks/" \
+    --include "$HOME/Code/Hacks/" \
     --include "$HOME/Public/" \
     --include "$HOME/Video/" \
     --include "$HOME/Writings/" \

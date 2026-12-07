@@ -3,6 +3,6 @@ Type=Application
 Name=Notifications
 Comment=Browse the notification history and show one again
 Exec=/home/m/.local/bin/lintel-bar notifications history
-Icon=/home/m/Dotfiles/applications/icons/notifications.png
+Icon=/home/m/Code/Dotfiles/applications/icons/notifications.png
 Terminal=false
 Categories=Utility;

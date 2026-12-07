@@ -1,5 +1,5 @@
 # Mailer: what is here is what differs from the defaults. Every key,
-# with its default, is in ~/Projects/Mailer/config/mailer.toml;
+# with its default, is in ~/Code/Projects/Mailer/config/mailer.toml;
 # AGENTS.md there is the reference. `mailer check` says what is wrong
 # with this file; the app reads it again when it is saved.
 
