@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cronometro
+Comment=Start, pause and stop the stopwatch, and record laps
+Exec=/home/m/Code/Dotfiles/scripts/stopwatch.sh
+Icon=/home/m/Code/Dotfiles/applications/icons/timer.png
+Terminal=false
+Categories=Utility;
+Keywords=stopwatch;lap;giri;timer;

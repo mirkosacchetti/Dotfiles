@@ -38,6 +38,10 @@ display = "minutes"                   # "seconds" shows mm:ss and wakes every se
 on_phase_end = "pw-play --volume 0.5 /home/m/Code/Projects/pomidore/assets/bell.mp3"
 zen = true                            # work phase: the bar away, the notifications held
 
+[stopwatch]
+display = "tenths"
+icon = "◷"
+
 # ---- sources: listeners (the script itself emits on events) ------------
 
 # sway's IPC read in-process: workspaces, mode and title, and the
@@ -167,6 +171,10 @@ kind = "pomodoro"
 name = "timer"
 kind = "timer"
 
+[[source]]
+name = "stopwatch"
+kind = "stopwatch"
+
 # AI Providers Meter: what is used of the subscriptions the coding agents
 # run on (Anthropic, OpenAI through OpenCode, Codex, Antigravity, Ollama
 # Cloud, Kimi, Z.ai), only those there is one of on this machine. Asked
@@ -235,6 +243,39 @@ class = "{pomodoro.class}"
 hide_when = "󰔛"
 middle = "lintel-bar pomodoro skip"
 right = "lintel-bar pomodoro toggle"
+
+[[module]]
+name = "stopwatch"
+title = "Cronometro"
+text = "{stopwatch.text}"
+info = "{stopwatch.info}"
+class = "{stopwatch.class}"
+middle = "lintel-bar stopwatch lap"
+right = "lintel-bar stopwatch toggle"
+hints = [["M 2", "lap"], ["R 3", "start / pause / resume"]]
+
+[[module.buttons]]
+label = "Session"
+state = "{stopwatch.state}"
+items = [
+  { text = "Start", value = "stopped", command = "lintel-bar stopwatch start" },
+  { text = "Pause", value = "running", command = "lintel-bar stopwatch pause" },
+  { text = "Resume", value = "paused", command = "lintel-bar stopwatch resume" },
+]
+
+[[module.buttons]]
+items = [
+  { text = "Lap", command = "lintel-bar stopwatch lap" },
+  { text = "Stop", command = "lintel-bar stopwatch stop" },
+  { text = "Reset", command = "lintel-bar stopwatch reset" },
+]
+
+[module.rows]
+label = "Laps, latest first"
+items = "stopwatch.laps"
+max = 5
+title = "Lap {number} · {split}"
+detail = "Total {total}"
 
 # the countdowns, one next to the other, each with its seconds and its
 # label; a right click stops that one. They start from the Timer launcher

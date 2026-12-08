@@ -77,6 +77,9 @@ label { padding: 0; margin: 0; }
 /* red only for states that need attention */
 .recording label, .critical label, .urgent label { color: #d5757d; }
 
+.stopwatch.running label { color: #89c5dd; }
+.stopwatch.paused label { font-style: italic; }
+
 /* the card under the hovered module */
 .card {
   min-width: 360px;   /* 40 characters of this font, the labels' limit */
