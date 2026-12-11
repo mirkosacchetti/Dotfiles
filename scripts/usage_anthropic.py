@@ -1,24 +1,31 @@
 #!/usr/bin/python3
 """Anthropic: the subscription Claude Code is signed in with.
 
-Configured: Claude Code has a sign-in (~/.claude/.credentials.json). Its
-plan is in Claude Code's own files too: the tier in its profile
-(~/.claude.json, kept up to date with the account), else the one the
-sign-in was made with, and the subscription there.
+Configured: the long-lived token lintel's seats run with
+(~/.local/share/lintel/claude-token.env, from `claude setup-token`), else
+Claude Code's own sign-in (~/.claude/.credentials.json). The plan is in
+Claude Code's files: the tier in its profile (~/.claude.json, kept up to
+date with the account), else the one the sign-in was made with, and the
+subscription there.
 
-Subscribed: Anthropic's OAuth usage endpoint, asked with that sign-in's
-token, gives the windows: a 5-hour session (when one is open), the week,
+Subscribed: with the seats' token, a request of a few tokens on Haiku
+through `claude -p`, whose rate_limit_event gives the windows open now and
+what is used of each (no model's own week, no credits). With the sign-in,
+Anthropic's OAuth usage endpoint gives the windows: a 5-hour session (when one is open), the week,
 and a week of its own for some models; each with the percent used and
 when it starts again; and the usage paid beyond the plan, when the
 account has turned it on: the percent of its monthly cap, and the amounts
 (what is spent and the cap, in words and as numbers: a cap the account
 moves is no spend), a window of a month that this collector takes to turn
 on the first day at 00:00 UTC (CREDITS_MONTH).
-The token is Claude Code's to renew: when it has lapsed the last limits
-known stand until Claude Code runs again.
+The sign-in's token is Claude Code's to renew: when it has lapsed the last
+limits known stand until Claude Code runs again.
 """
 
+import json
+import os
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -27,12 +34,18 @@ from pathlib import Path
 # no __pycache__ beside the scripts
 sys.dont_write_bytecode = True
 
-from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, number, percent, read_json, seconds_between
+from usage_lib import Answer, Credential, Failed, Limit, cache_dir, fetch, main, moment, number, percent, read_json, seconds_between
 
 ID = "anthropic"
 NAME = "Anthropic"
-TTL = 60
+# each ask with the seats' token is a request on the plan
+TTL = 600
 ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
+# the usage endpoint answers the seats' long-lived token only `429`: its
+# windows come with any answer instead, as Claude Code's rate_limit_event
+PROBE = ["claude", "-p", "Reply with OK.", "--model", "claude-haiku-5-5", "--output-format", "stream-json",
+         "--verbose", "--no-session-persistence", "--tools", ""]
+WINDOW_LABELS = {"five_hour": "Session (5h)", "seven_day": "Weekly"}
 # the zone whose calendar month the usage credits are counted in: they
 # start again on its first day at 00:00. An assumption, not Anthropic's
 # word: its page says a cap "each month" and "month-to-date" costs, and its
@@ -40,6 +53,9 @@ ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
 CREDITS_MONTH = timezone.utc
 # how long a window of each kind is (seconds)
 LENGTHS = {"session": 5 * 3600, "weekly": 7 * 86400}
+# lintel.service's EnvironmentFile; kept outside the public Dotfiles
+SEATS_TOKEN = Path.home() / ".local/share/lintel/claude-token.env"
+SEATS_SOURCE = "lintel's seats' token"
 
 
 def profile(home):
@@ -59,18 +75,35 @@ def plan_label(tier, subscription):
     return f"{plan or 'Max'} {times.group(1)}" if times else plan
 
 
+def seats_token():
+    """The long-lived token lintel's service gives its Claude Code seats."""
+    try:
+        lines = SEATS_TOKEN.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ""
+    for line in lines:
+        key, _, value = line.partition("=")
+        if key.strip() == "CLAUDE_CODE_OAUTH_TOKEN":
+            return value.strip().strip("'\"")
+    return ""
+
+
 def credential():
     home = Path.home() / ".claude"
     oauth = (read_json(home / ".credentials.json") or {}).get("claudeAiOauth")
     oauth = oauth if isinstance(oauth, dict) else {}
-    token = str(oauth.get("accessToken") or "")
-    if not token:
+    seats, token = seats_token(), str(oauth.get("accessToken") or "")
+    if not seats and not token:
         return Credential(missing="not signed in: run claude")
     account = profile(home)
     # the profile's tier first: an upgrade does not restamp the sign-in's
     tier = next((str(account.get(k)) for k in ("userRateLimitTier", "organizationRateLimitTier") if account.get(k)), "")
     if not re.search(r"max_\d+x", tier, re.IGNORECASE):
         tier = str(oauth.get("rateLimitTier") or "")
+    plan = plan_label(tier, str(oauth.get("subscriptionType") or ""))
+    who = str(account.get("accountUuid") or "")
+    if seats:
+        return Credential(found=True, source=SEATS_SOURCE, token=seats, who=who, plan=plan)
     # a lapsed token is routine: it lives some hours, and Claude Code mints
     # the next from its renewal when it runs. Only a lapsed renewal is a
     # sign-in to redo; neither is done from here
@@ -78,14 +111,7 @@ def credential():
     if 0 < (number(oauth.get("expiresAt")) or 0) <= now_ms:
         renews = (number(oauth.get("refreshTokenExpiresAt")) or 0) > now_ms
         paused = "paused: claude renews its token when it runs" if renews else "sign-in expired: run claude to sign in again"
-    return Credential(
-        found=True,
-        source="Claude Code's sign-in",
-        token=token,
-        who=str(account.get("accountUuid") or ""),
-        paused=paused,
-        plan=plan_label(tier, str(oauth.get("subscriptionType") or "")),
-    )
+    return Credential(found=True, source="Claude Code's sign-in", token=token, who=who, paused=paused, plan=plan)
 
 
 def month_of(now):
@@ -196,7 +222,45 @@ def limits_of(payload, now=None):
     return out
 
 
+def probe_limits(events):
+    """The windows of the rate_limit_events in Claude Code's stream-json."""
+    windows = {}
+    for line in events.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        info = event.get("rate_limit_info") if isinstance(event, dict) and event.get("type") == "rate_limit_event" else None
+        if isinstance(info, dict) and isinstance(info.get("unifiedWindows"), dict):
+            windows.update(info["unifiedWindows"])
+    out = []
+    for key, entry in windows.items():
+        used = percent((number(entry.get("utilization")) or 0) * 100) if isinstance(entry, dict) else None
+        if used is not None:
+            which = window(key.replace("_", " "))
+            label = WINDOW_LABELS.get(key, key.replace("_", " ").capitalize())
+            out.append(Limit(label, used, moment(entry.get("resetsAt")), length=LENGTHS.get(which, 0)))
+    return out
+
+
+def probe(credential):
+    env = dict(os.environ, CLAUDE_CODE_OAUTH_TOKEN=credential.token)
+    # one folder for every run: claude keeps a folder of its own for each one it runs in
+    cwd = cache_dir() / "claude-probe"
+    try:
+        cwd.mkdir(parents=True, exist_ok=True)
+        run = subprocess.run(PROBE, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired) as why:
+        raise Failed(f"claude did not answer: {why}") from None
+    limits = probe_limits(run.stdout)
+    if not limits:
+        raise Failed(f"no limits in claude's answer (exit {run.returncode})")
+    return Answer(limits)
+
+
 def ask(credential):
+    if credential.source == SEATS_SOURCE:
+        return probe(credential)
     try:
         payload = fetch(ENDPOINT, credential.token, {"anthropic-beta": "oauth-2025-04-20"})
     except Failed as why:
