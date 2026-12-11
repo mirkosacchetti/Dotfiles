@@ -1,25 +1,26 @@
 #!/usr/bin/python3
 """Anthropic: the subscription Claude Code is signed in with.
 
-Configured: the long-lived token lintel's seats run with
-(~/.local/share/lintel/claude-token.env, from `claude setup-token`), else
-Claude Code's own sign-in (~/.claude/.credentials.json). The plan is in
-Claude Code's files: the tier in its profile (~/.claude.json, kept up to
-date with the account), else the one the sign-in was made with, and the
-subscription there.
+Configured: Claude Code's own sign-in (~/.claude/.credentials.json) while
+it can be renewed, else the long-lived token lintel's seats run with
+(~/.local/share/lintel/claude-token.env, from `claude setup-token`). The
+plan is in Claude Code's files: the tier in its profile (~/.claude.json,
+kept up to date with the account), else the one the sign-in was made with,
+and the subscription there.
 
-Subscribed: with the seats' token, a request of a few tokens on Haiku
-through `claude -p`, whose rate_limit_event gives the windows open now and
-what is used of each (no model's own week, no credits). With the sign-in,
-Anthropic's OAuth usage endpoint gives the windows: a 5-hour session (when one is open), the week,
-and a week of its own for some models; each with the percent used and
-when it starts again; and the usage paid beyond the plan, when the
-account has turned it on: the percent of its monthly cap, and the amounts
-(what is spent and the cap, in words and as numbers: a cap the account
-moves is no spend), a window of a month that this collector takes to turn
-on the first day at 00:00 UTC (CREDITS_MONTH).
-The sign-in's token is Claude Code's to renew: when it has lapsed the last
-limits known stand until Claude Code runs again.
+Subscribed: with the sign-in, Anthropic's OAuth usage endpoint gives the
+windows: a 5-hour session (when one is open), the week, and a week of its
+own for some models (Fable's); each with the percent used and when it
+starts again; and the usage paid beyond the plan, when the account has
+turned it on: the percent of its monthly cap, and the amounts (what is
+spent and the cap, in words and as numbers: a cap the account moves is no
+spend), a window of a month that this collector takes to turn on the first
+day at 00:00 UTC (CREDITS_MONTH). The sign-in's token lives some hours and
+Claude Code renews it only when it runs: when it has lapsed, the collector
+runs a request of a few tokens on Haiku through `claude -p` on the
+sign-in first. With the seats' token the same request's rate_limit_event
+gives the windows open now and what is used of each (no model's own week,
+no credits).
 """
 
 import json
@@ -38,11 +39,11 @@ from usage_lib import Answer, Credential, Failed, Limit, cache_dir, fetch, main,
 
 ID = "anthropic"
 NAME = "Anthropic"
-# each ask with the seats' token is a request on the plan
-TTL = 600
+TTL = 60
 ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
-# the usage endpoint answers the seats' long-lived token only `429`: its
-# windows come with any answer instead, as Claude Code's rate_limit_event
+# renews the sign-in; and the usage endpoint answers the seats' long-lived
+# token only `429`: its windows come with any answer, as Claude Code's
+# rate_limit_event
 PROBE = ["claude", "-p", "Reply with OK.", "--model", "claude-haiku-5-5", "--output-format", "stream-json",
          "--verbose", "--no-session-persistence", "--tools", ""]
 WINDOW_LABELS = {"five_hour": "Session (5h)", "seven_day": "Weekly"}
@@ -56,6 +57,9 @@ LENGTHS = {"session": 5 * 3600, "weekly": 7 * 86400}
 # lintel.service's EnvironmentFile; kept outside the public Dotfiles
 SEATS_TOKEN = Path.home() / ".local/share/lintel/claude-token.env"
 SEATS_SOURCE = "lintel's seats' token"
+SIGN_IN_SOURCE = "Claude Code's sign-in"
+# renewed this long before it lapses, so that no ask meets a lapsed token
+RENEW_AHEAD_MS = 5 * 60 * 1000
 
 
 def profile(home):
@@ -88,10 +92,22 @@ def seats_token():
     return ""
 
 
+def sign_in():
+    oauth = (read_json(Path.home() / ".claude/.credentials.json") or {}).get("claudeAiOauth")
+    return oauth if isinstance(oauth, dict) else {}
+
+
+def lapsed(oauth, ahead_ms=0):
+    return 0 < (number(oauth.get("expiresAt")) or 0) <= time.time() * 1000 + ahead_ms
+
+
+def renewable(oauth):
+    return bool(oauth.get("refreshToken")) and (number(oauth.get("refreshTokenExpiresAt")) or 0) > time.time() * 1000
+
+
 def credential():
     home = Path.home() / ".claude"
-    oauth = (read_json(home / ".credentials.json") or {}).get("claudeAiOauth")
-    oauth = oauth if isinstance(oauth, dict) else {}
+    oauth = sign_in()
     seats, token = seats_token(), str(oauth.get("accessToken") or "")
     if not seats and not token:
         return Credential(missing="not signed in: run claude")
@@ -102,16 +118,13 @@ def credential():
         tier = str(oauth.get("rateLimitTier") or "")
     plan = plan_label(tier, str(oauth.get("subscriptionType") or ""))
     who = str(account.get("accountUuid") or "")
+    # the sign-in first: only the endpoint gives a model's own week and the credits
+    if token and (renewable(oauth) or not lapsed(oauth)):
+        return Credential(found=True, source=SIGN_IN_SOURCE, token=token, who=who, plan=plan)
     if seats:
         return Credential(found=True, source=SEATS_SOURCE, token=seats, who=who, plan=plan)
-    # a lapsed token is routine: it lives some hours, and Claude Code mints
-    # the next from its renewal when it runs. Only a lapsed renewal is a
-    # sign-in to redo; neither is done from here
-    now_ms, paused = time.time() * 1000, ""
-    if 0 < (number(oauth.get("expiresAt")) or 0) <= now_ms:
-        renews = (number(oauth.get("refreshTokenExpiresAt")) or 0) > now_ms
-        paused = "paused: claude renews its token when it runs" if renews else "sign-in expired: run claude to sign in again"
-    return Credential(found=True, source="Claude Code's sign-in", token=token, who=who, paused=paused, plan=plan)
+    return Credential(found=True, source=SIGN_IN_SOURCE, token=token, who=who, plan=plan,
+                      paused="sign-in expired: run claude to sign in again")
 
 
 def month_of(now):
@@ -243,8 +256,12 @@ def probe_limits(events):
     return out
 
 
-def probe(credential):
-    env = dict(os.environ, CLAUDE_CODE_OAUTH_TOKEN=credential.token)
+def probe(token=""):
+    """The windows of a request through claude: on `token`, else on the
+    sign-in, which claude renews when it has lapsed."""
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     # one folder for every run: claude keeps a folder of its own for each one it runs in
     cwd = cache_dir() / "claude-probe"
     try:
@@ -258,11 +275,25 @@ def probe(credential):
     return Answer(limits)
 
 
+def renewed():
+    """The sign-in's token after claude has run on it."""
+    try:
+        probe()
+    except Failed:
+        if lapsed(sign_in()):
+            raise
+    oauth = sign_in()
+    if lapsed(oauth):
+        raise Failed("claude ran but did not renew its sign-in")
+    return str(oauth.get("accessToken") or "")
+
+
 def ask(credential):
     if credential.source == SEATS_SOURCE:
-        return probe(credential)
+        return probe(credential.token)
+    token = renewed() if lapsed(sign_in(), RENEW_AHEAD_MS) else credential.token
     try:
-        payload = fetch(ENDPOINT, credential.token, {"anthropic-beta": "oauth-2025-04-20"})
+        payload = fetch(ENDPOINT, token, {"anthropic-beta": "oauth-2025-04-20"})
     except Failed as why:
         if why.kind == "refused":
             raise Failed("sign-in refused: run claude to sign in again", "refused") from None
