@@ -9,7 +9,7 @@ roots = ["~/Code/Projects"]
 [agents]
 # the team a personal project without one of its own follows, and the
 # Operator's thinker (the Creator, ASK#a765)
-team = "Anthropic"
+team = "Team_7"
 # the defaults without Carbon: dearer and slower than Neon
 models = [
   "claude-fable-5-2",
