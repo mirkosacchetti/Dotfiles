@@ -13,9 +13,7 @@ export LLAMA_ARG_HOST=0.0.0.0
 
 # Aliases
 alias jn="jupyter notebook"
-alias vim="nvim"
-alias hx="helix"
-alias zd="zeditor"
+alias vim="vi"
 # Directory shortcuts
 alias d="cd ~/Desktop"
 alias dl="cd ~/Downloads"
