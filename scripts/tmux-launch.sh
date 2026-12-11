@@ -13,7 +13,7 @@
 # (the user's tmux.conf would retitle it) and tmux's status line is off:
 # it is the app's window, not a terminal. The scratchpad script does the
 # bringing up, so the app lives there when sway's for_window puts it in
-# (operator.sh, coder.sh).
+# (coder.sh).
 #
 # tmux hands a command to the default shell as one string, which would
 # undo the arguments' quoting (a prompt with newlines), so the session

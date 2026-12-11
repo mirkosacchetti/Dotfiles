@@ -220,13 +220,13 @@ for_window [app_id="^(blueman-manager|org.gnome.Calculator|org.gnome.NautilusPre
 # browser picture-in-picture: Firefox titles it "Picture-in-Picture",
 # Chromium "Picture in picture"; only while tiling, like the rules above
 for_window [title="Picture[- ]in[- ][Pp]icture$" tiling] floating enable, border none, resize set 40 ppt 40 ppt
-# music players (cmus, mascarpone), bitwarden, telegram, obsidian, the operator and the coder
-# assistant (scripts/operator.sh, scripts/coder.sh) live in
+# music players (cmus, mascarpone), bitwarden, telegram, obsidian and the coder
+# assistant (scripts/coder.sh) live in
 # the scratchpad (scripts/scratchpad-ctl.sh), with a border but no title
 # bar (the bar shows the title, with the scratchpad's icon); only while
 # still tiling, i.e. new: after a reload sway runs for_window again on the
 # next title change, which would pop the player up at every new song
-for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|operator|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt, move position center
+for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt, move position center
 
 ###########  
 ### style
