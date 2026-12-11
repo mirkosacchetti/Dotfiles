@@ -149,10 +149,7 @@ label { padding: 0; margin: 0; }
 .card .rows .cell.alert .meter progress { background-color: #d5757d; }
 .card .rows .cells { margin-top: 4px; }
 .card .rows .cell-label { color: #8098ad; font-size: 12px; }
-.card .rows .cell-value { color: #dce5ef; font-weight: bold; font-size: 14px; }
 .card .rows .cell-detail { color: #89c5dd; font-size: 11px; }
-.card .rows .cell.alert .cell-value { color: #d5757d; }
-.card .rows .cell.empty .cell-value { color: #8098ad; font-weight: normal; }
 /* a row that names what the ones under it are of (a provider and its
    plan): apart from the rows before it */
 .card .rows .row.provider:not(:first-child) { margin-top: 12px; }

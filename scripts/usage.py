@@ -7,7 +7,7 @@ the card's, ready to show: for each provider with a subscription a row
 that names it and its plan (class `provider`), then its limits two to a
 row, as `cells`: the session (a window shorter than a day) on the left,
 the longer window on the right, each with its percent, its meter, the
-time it starts again and `alert` as its class when it is nearly spent:
+time it starts again and `alert` as its class when it is all spent:
 
     {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
               {"title": "", "percent": "", "detail": "", "reset": "", "class": "", "cells": [
@@ -85,8 +85,8 @@ from usage_lib import Record, collect, described, sample
 
 # in the order they are shown
 PROVIDERS = [usage_anthropic, usage_openai, usage_codex, usage_agy, usage_ollama, usage_kimi, usage_zai]
-# from here a limit is nearly spent: its meter in red
-ALERT = 90
+# a limit all spent: its meter in red
+ALERT = 100
 # the span of samples a pace is measured over, and the least that gives
 # one (seconds): a day of work and rest for a long window and for credits,
 # an hour for a session (a window shorter than a day)
