@@ -40,7 +40,6 @@ zen = true                            # work phase: the bar away, the notificati
 
 [stopwatch]
 display = "tenths"
-icon = "◷"
 
 # ---- sources: listeners (the script itself emits on events) ------------
 
@@ -179,8 +178,8 @@ kind = "stopwatch"
 # run on (Anthropic, OpenAI through OpenCode, Codex, Antigravity, Ollama
 # Cloud, Kimi, Z.ai), only those there is one of on this machine. Asked
 # when the card opens (not again within a minute) and every ten minutes,
-# so that the card knows each limit's pace and says when it would end at
-# it; usage.py and its collectors (usage_NAME.py) say how
+# for the samples each limit's pace is measured on; usage.py and its
+# collectors (usage_NAME.py) say how
 [[source]]
 name = "usage"
 kind = "command"
@@ -251,8 +250,8 @@ text = "{stopwatch.text}"
 info = "{stopwatch.info}"
 class = "{stopwatch.class}"
 middle = "lintel-bar stopwatch lap"
-right = "lintel-bar stopwatch toggle"
-hints = [["M 2", "lap"], ["R 3", "start / pause / resume"]]
+right = "lintel-bar stopwatch stop-reset"
+hints = [["M 2", "lap"], ["R 3", "stop / reset"]]
 
 [[module.buttons]]
 label = "Session"
@@ -276,6 +275,7 @@ items = "stopwatch.laps"
 max = 5
 title = "Lap {number} · {split}"
 detail = "Total {total}"
+aside = "{timestamp}"
 
 # the countdowns, one next to the other, each with its seconds and its
 # label; a right click stops that one. They start from the Timer launcher
@@ -339,9 +339,9 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 # ---- modules: right ----------------------------------------------------
 
 # AI Providers Meter (the `usage` source above): in the card, under each
-# provider's name and plan, a meter for each of its limits, filled to what
-# is used of it, and under it when it starts again. Only
-# the providers with a subscription are there. The logo has no colour by
+# provider's name and plan, its limits two to a row as cells (session
+# left, week or month right), each with its percent, its meter and when
+# it starts again. Only the providers with a subscription are there. The logo has no colour by
 # the agents' state: that is lintel's tray item's
 [[module]]
 name = "providers"
@@ -355,6 +355,14 @@ title = "{title}"
 link = "{link}"
 detail = "{detail}"
 aside = "{reset}"
+meter = "{percent}"
+class = "{class}"
+
+[module.rows.cells]
+items = "cells"
+label = "{label}"
+value = "{value}"
+detail = "{detail}"
 meter = "{percent}"
 class = "{class}"
 

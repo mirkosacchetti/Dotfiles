@@ -4,24 +4,26 @@ run on, for the bar's card of that name.
 
 Prints one JSON object, the `usage` variable of the bar. Its `rows` are
 the card's, ready to show: for each provider with a subscription a row
-that names it and its plan (class `provider`), then one for each of its
-limits, with the percent for its meter, when it starts again, and `alert`
-as its class when it is nearly spent:
+that names it and its plan (class `provider`), then its limits two to a
+row, as `cells`: the session (a window shorter than a day) on the left,
+the longer window on the right, each with its percent, its meter, the
+time it starts again and `alert` as its class when it is nearly spent:
 
     {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
-              {"title": "Weekly · 69%", "percent": 69, "detail": "until Wed 20:40", "reset": "reset Fri 04:59", "class": ""},
-              {"title": "Extra usage · $108.32 of $799 (14%)", "percent": 14, "detail": "", "reset": "reset 1 Jan", "class": ""},
+              {"title": "", "percent": "", "detail": "", "reset": "", "class": "", "cells": [
+                  {"label": "5h", "value": "12%", "detail": "23:22", "percent": 12, "class": "", "until": ""},
+                  {"label": "7d", "value": "69%", "detail": "Fri 04:59", "percent": 69, "class": "", "until": "Wed 20:40"}]},
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-A row says its moments one way: "until Tue 02:40" in its detail, on the
-left, and "reset Fri 05:00" in its `reset`, which the card puts at the
-right of the same line. It runs out at this pace when it is not spent yet and that comes before
-it resets (or within 60 days, HORIZON, with no reset known); each moment
-alone, as `when` says it, so that the row fits the card. A moment that
-has passed is "now", but an end from a measure the card shows as old
-(as of …) is not said. A percent under 100 is not shown as 100. A
-collector's note comes last: it is what the card cuts of a row too long.
+The limits of one bucket (Gemini, Claude and GPT) share a row under its
+name; a bucket with its long window alone names itself in the empty left
+cell. Credits and budgets (a limit with amounts, or with no window in its
+name) fill a row alone. A cell's `until` is when it runs out at this pace,
+when that comes before it starts again (or within 60 days, HORIZON, with
+no reset known): the card does not show it. A moment that has passed is
+"now", but an end from a measure the card shows as old (as of …) is not
+said. A percent under 100 is not shown as 100.
 
 The pace is what was spent over the latest day (a day of work and rest),
 the latest hour for a session: since what was spent a day before now,
@@ -60,6 +62,7 @@ anyway).
 
 import json
 import math
+import re
 import sys
 import time
 
@@ -94,6 +97,9 @@ SAME_WINDOW = 10 * 60
 # the furthest end said of a limit with no time to start again (seconds):
 # beyond it, a pace too small to count
 HORIZON = 60 * 86400
+# the window in a limit's label; what is before it names its bucket
+WINDOW = re.compile(r"\s*\b(session \(5h\)|weekly|monthly|\d+[mhd] window)$", re.IGNORECASE)
+EMPTY = {"label": "", "value": "", "detail": "", "percent": "", "class": "empty"}
 
 
 def moment(iso):
@@ -123,14 +129,6 @@ def when(at, now):
 def at_or_now(at, now):
     """A moment as `when` says it; "now" when it has passed."""
     return when(at, now) if at > now else "now"
-
-
-def moments(limit, samples, now, old=False):
-    """When a limit runs out at this pace, if that comes before it resets,
-    and when it resets: ("until Tue 02:40", "reset Fri 05:00"), each ""
-    when it is not known."""
-    resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
-    return (f"until {at_or_now(end, now)}" if end else "", f"reset {at_or_now(resets, now)}" if resets else "")
 
 
 def ends_at(limit, samples, now, old=False):
@@ -259,22 +257,62 @@ def spending(points):
 # ---- the card -----------------------------------------------------------------
 
 
-def limit_row(limit, samples, now, old=False):
-    """A limit as the card's row: its meter, when it starts again and when
-    it ends at the pace of the `samples` (an end passed not said when the
-    measure is `old`, shown as old: as of …), then its note: the note is
-    what the card cuts. The percent to a tenth, never rounded up: under
-    100 it is never shown as 100, what is nearly spent is not spent."""
+def span(limit):
+    """A limit's window, short: "5h", "7d", "30d"."""
+    if limit.label.lower().endswith("monthly"):
+        return "30d"
+    if not limit.length:
+        return ""
+    if limit.length < 3600:
+        return f"{limit.length // 60}m"
+    return f"{round(limit.length / 3600)}h" if limit.length < 86400 else f"{round(limit.length / 86400)}d"
+
+
+def short(limit):
+    return 0 < limit.length < 86400
+
+
+def cell(limit, samples, now, old=False, label=None):
+    """A limit as one of a row's cells. The percent to a tenth, never
+    rounded up: under 100 it is never shown as 100, what is nearly spent
+    is not spent."""
     used = 100 if limit.percent >= 100 else min(math.floor(limit.percent * 10) / 10, 99.9)
-    shown = f"{used:.1f}".removesuffix(".0")
-    until, reset = moments(limit, samples, now, old)
+    resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
     return {
-        "title": f"{limit.label} · " + (f"{limit.used} ({shown}%)" if limit.used else f"{shown}%"),
+        "label": span(limit) if label is None else label,
+        "value": f"{used:.1f}".removesuffix(".0") + "%",
+        "detail": at_or_now(resets, now) if resets else "",
         "percent": used,
-        "detail": " · ".join(filter(None, [until, limit.note])),
-        "reset": reset,
         "class": "alert" if used >= ALERT else "",
+        "until": at_or_now(end, now) if end else "",
     }
+
+
+def limit_rows(limits, samples, now, old=False):
+    """A provider's limits as the card's rows: a session and a longer
+    window of one bucket side by side, credits and budgets alone."""
+    groups = []
+    for limit in limits:
+        bucket = WINDOW.sub("", limit.label)
+        if limit.used or bucket == limit.label:
+            groups.append((limit.label, {"alone": limit}))
+            continue
+        side = "short" if short(limit) else "long"
+        group = next((g for b, g in reversed(groups) if b == bucket and side not in g and "alone" not in g), None)
+        if group is None:
+            groups.append((bucket, group := {}))
+        group[side] = limit
+    rows = []
+    for bucket, group in groups:
+        if "alone" in group:
+            title, cells = "", [cell(group["alone"], samples, now, old, group["alone"].label)]
+        elif "short" in group:
+            title = bucket
+            cells = [cell(group["short"], samples, now, old), cell(group["long"], samples, now, old) if "long" in group else EMPTY]
+        else:
+            title, cells = "", [dict(EMPTY, label=bucket), cell(group["long"], samples, now, old)]
+        rows.append({"title": title, "percent": "", "detail": "", "reset": "", "class": "", "cells": cells})
+    return rows
 
 
 def rows_of(record, now):
@@ -298,7 +336,7 @@ def rows_of(record, now):
     if record.id == "openai" and not record.limits:
         rows[0]["detail"] = "Plan limits: see ChatGPT usage ↗"
     samples = measured(record)
-    rows += [limit_row(limit, samples, now, record.stale) for limit in record.limits]
+    rows += limit_rows(record.limits, samples, now, record.stale)
     if record.summary:
         rows.append({"title": record.summary, "percent": "", "detail": record.detail, "class": ""})
     elif not record.limits:
@@ -334,7 +372,8 @@ def main(args):
         # the same ChatGPT plan: Codex's meters say it, OpenCode's tokens are no more
         shown = [r for r in shown if r.id != "openai"]
     rows = [row for record in shown for row in rows_of(record, now)]
-    worst = max((r["percent"] for r in rows if isinstance(r["percent"], int)), default=0)
+    percents = [p for r in rows for p in [r["percent"], *(c["percent"] for c in r.get("cells", []))]]
+    worst = max((p for p in percents if isinstance(p, (int, float)) and not isinstance(p, bool)), default=0)
     out = {"rows": rows, "shown": [r.id for r in shown], "worst": worst, "class": "alert" if worst >= ALERT else ""}
     if everything:
         out["providers"] = {r.id: described(r) for r in records}

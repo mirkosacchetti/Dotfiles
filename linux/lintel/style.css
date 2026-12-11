@@ -142,8 +142,17 @@ label { padding: 0; margin: 0; }
 /* a row with a meter: a thin bar between its two lines, filled to what
    is used of an allowance */
 .card .rows .meter { margin: 4px 0 3px; }
-.card .rows .meter trough { min-height: 4px; border: none; border-radius: 2px; background-color: #243d56; }
+/* GTK's default trough min-width (150px) would widen a card with 3+ metered cells */
+.card .rows .meter trough { min-height: 4px; min-width: 0; border: none; border-radius: 2px; background-color: #243d56; }
 .card .rows .meter progress { min-height: 4px; border: none; margin: 0; border-radius: 2px; background-color: #6a95b9; }
+.card .rows .row.alert .meter progress,
+.card .rows .cell.alert .meter progress { background-color: #d5757d; }
+.card .rows .cells { margin-top: 4px; }
+.card .rows .cell-label { color: #8098ad; font-size: 12px; }
+.card .rows .cell-value { color: #dce5ef; font-weight: bold; font-size: 14px; }
+.card .rows .cell-detail { color: #89c5dd; font-size: 11px; }
+.card .rows .cell.alert .cell-value { color: #d5757d; }
+.card .rows .cell.empty .cell-value { color: #8098ad; font-weight: normal; }
 /* a row that names what the ones under it are of (a provider and its
    plan): apart from the rows before it */
 .card .rows .row.provider:not(:first-child) { margin-top: 12px; }
