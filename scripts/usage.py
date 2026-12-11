@@ -16,8 +16,8 @@ time it starts again and `alert` as its class when it is all spent:
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-The limits of one bucket (Gemini, Fable) share a row under its name, an
-empty cell standing for a window it lacks; the plan's own windows are
+The limits of one bucket (Gemini, Fable) share a row under its name, a
+window alone filling the row; the plan's own windows are
 titled "All models" beside a named bucket, untitled alone (the provider's
 row names them). Credits and budgets (a limit with amounts, or with no window in its
 name) fill a row alone. A cell's `until` is when it runs out at this pace,
@@ -100,7 +100,6 @@ SAME_WINDOW = 10 * 60
 HORIZON = 60 * 86400
 # the window in a limit's label; what is before it names its bucket
 WINDOW = re.compile(r"\s*\b(session \(5h\)|weekly|monthly|\d+[mhd] window)$", re.IGNORECASE)
-EMPTY = {"label": "", "value": "", "detail": "", "percent": "", "class": "empty"}
 
 
 def moment(iso):
@@ -310,7 +309,7 @@ def limit_rows(limits, samples, now, old=False):
             title, cells = "", [cell(group["alone"], samples, now, old, group["alone"].label)]
         else:
             title = bucket or ("All models" if named else "")
-            cells = [cell(group[side], samples, now, old) if side in group else EMPTY for side in ("short", "long")]
+            cells = [cell(group[side], samples, now, old) for side in ("short", "long") if side in group]
         rows.append({"title": title, "percent": "", "detail": "", "reset": "", "class": "", "cells": cells})
     return rows
 
