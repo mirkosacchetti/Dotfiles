@@ -16,9 +16,10 @@ time it starts again and `alert` as its class when it is nearly spent:
               ...],
      "shown": ["anthropic", "ollama"], "worst": 100, "class": "alert"}
 
-The limits of one bucket (Gemini, Claude and GPT) share a row under its
-name; a bucket with its long window alone names itself in the empty left
-cell. Credits and budgets (a limit with amounts, or with no window in its
+The limits of one bucket (Gemini, Fable) share a row under its name, an
+empty cell standing for a window it lacks; the plan's own windows are
+titled "All models" beside a named bucket, untitled alone (the provider's
+row names them). Credits and budgets (a limit with amounts, or with no window in its
 name) fill a row alone. A cell's `until` is when it runs out at this pace,
 when that comes before it starts again (or within 60 days, HORIZON, with
 no reset known): the card does not show it. A moment that has passed is
@@ -302,15 +303,14 @@ def limit_rows(limits, samples, now, old=False):
         if group is None:
             groups.append((bucket, group := {}))
         group[side] = limit
+    named = any(bucket for bucket, group in groups if "alone" not in group)
     rows = []
     for bucket, group in groups:
         if "alone" in group:
             title, cells = "", [cell(group["alone"], samples, now, old, group["alone"].label)]
-        elif "short" in group:
-            title = bucket
-            cells = [cell(group["short"], samples, now, old), cell(group["long"], samples, now, old) if "long" in group else EMPTY]
         else:
-            title, cells = "", [dict(EMPTY, label=bucket), cell(group["long"], samples, now, old)]
+            title = bucket or ("All models" if named else "")
+            cells = [cell(group[side], samples, now, old) if side in group else EMPTY for side in ("short", "long")]
         rows.append({"title": title, "percent": "", "detail": "", "reset": "", "class": "", "cells": cells})
     return rows
 
