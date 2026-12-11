@@ -2,6 +2,10 @@
 [Match]
 Name=enp1s0f0
 
+[Link]
+# iwd runs wlan0 outside networkd: an unplugged cable must not keep the system offline for timesyncd
+RequiredForOnline=no
+
 [Network]
 DHCP=yes
 
