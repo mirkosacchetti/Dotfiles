@@ -1,0 +1,8 @@
+host = "mac"
+min_free_bytes = 21474836480
+target_free_bytes = 32212254720
+
+[roots.seat-checks]
+path = "~/.cache/seat-checks"
+kind = "shared"
+all_writers_fenced = true
