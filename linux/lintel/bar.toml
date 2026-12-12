@@ -252,19 +252,8 @@ hints = [["M 2", "lap"], ["R 3", "stop / reset"]]
 
 [[module.buttons]]
 label = "Session"
-state = "{stopwatch.state}"
-items = [
-  { text = "Start", value = "stopped", command = "lintel-bar stopwatch start" },
-  { text = "Pause", value = "running", command = "lintel-bar stopwatch pause" },
-  { text = "Resume", value = "paused", command = "lintel-bar stopwatch resume" },
-]
-
-[[module.buttons]]
-items = [
-  { text = "Lap", command = "lintel-bar stopwatch lap" },
-  { text = "Stop", command = "lintel-bar stopwatch stop" },
-  { text = "Reset", command = "lintel-bar stopwatch reset" },
-]
+from = "stopwatch.actions"
+command = "lintel-bar stopwatch {command|sh}"
 
 [module.rows]
 label = "Laps, latest first"
