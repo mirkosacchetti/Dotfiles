@@ -22,11 +22,6 @@ models = [
   "google/gemini-4-neon",
   "google/gemini-4-hydrogen",
 ]
-# the Designer's session over so many tokens begins anew at its next quiet
-# turn (default 120000; the Creator, 2026-12-06: 333333, compact at 666666; the Designer on Kimi
-# K3.1 Pro max began anew every second turn); compact_at kept above it
-fresh_at = 333333
-compact_at = 666666
 # after a quota refusal with no reset in it, when the seat may try again:
 # the bar's collector, lintel appends the provider's ID (anthropic, codex,
 # agy, kimi)
