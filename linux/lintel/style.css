@@ -149,6 +149,13 @@ label { padding: 0; margin: 0; }
 .card .rows .cell.alert .meter progress { background-color: #d5757d; }
 .card .rows .cells { margin-top: 4px; }
 .card .rows .cell-label { color: #8098ad; font-size: 12px; }
+/* Leave room for both weekday times in a half-width cell. */
+.card .rows .cell-value {
+  color: #8098ad;
+  font-family: "Noto Sans";
+  font-size: 11px;
+  letter-spacing: -0.3px;
+}
 .card .rows .cell-detail { color: #89c5dd; font-size: 11px; }
 /* a row that names what the ones under it are of (a provider and its
    plan): apart from the rows before it */

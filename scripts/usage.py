@@ -22,9 +22,10 @@ titled "All models" beside a named bucket, untitled alone (the provider's
 row names them). Credits and budgets (a limit with amounts, or with no window in its
 name) fill a row alone. A cell's `until` is when it runs out at this pace,
 when that comes before it starts again (or within 60 days, HORIZON, with
-no reset known): the card does not show it. A moment that has passed is
-"now", but an end from a measure the card shows as old (as of …) is not
-said. A percent under 100 is not shown as 100.
+no reset known). The card shows it above the meter while usage is below
+100%. A past estimate appears as "now" unless the measure is marked
+old (as of …), in which case the estimate is omitted. A percent under
+100 is not shown as 100.
 
 The pace is what was spent over the latest day (a day of work and rest),
 the latest hour for a session: since what was spent a day before now,
@@ -277,7 +278,8 @@ def cell(limit, samples, now, old=False, label=None):
     rounded up: under 100 it is never shown as 100, what is nearly spent
     is not spent."""
     used = 100 if limit.percent >= 100 else min(math.floor(limit.percent * 10) / 10, 99.9)
-    resets, end = moment(limit.resets_at), ends_at(limit, samples, now, old)
+    resets = moment(limit.resets_at)
+    end = ends_at(limit, samples, now, old) if used < 100 else None
     return {
         "label": span(limit) if label is None else label,
         "value": f"{used:.1f}".removesuffix(".0") + "%",

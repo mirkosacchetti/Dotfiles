@@ -341,8 +341,8 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 # AI Providers Meter (the `usage` source above): in the card, under each
 # provider's name and plan, its limits two to a row as cells (session
 # left, week or month right, a window alone across the row), each with
-# its window, its meter and when it starts again; the percent is not
-# shown. Only the providers with a subscription are there. The logo has
+# its window, estimated end and reset time above the meter. Only
+# providers with a subscription are shown. The logo has
 # no colour by the agents' state: that is lintel's tray item's
 [[module]]
 name = "providers"
@@ -362,6 +362,7 @@ class = "{class}"
 [module.rows.cells]
 items = "cells"
 label = "{label}"
+value = "{until|sp|pre:until}"
 detail = "{detail}"
 meter = "{percent}"
 class = "{class}"
