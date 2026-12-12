@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pomodoro
+Comment=Manage focus sessions and breaks
+Exec=/home/m/.local/bin/lintel-bar pomodoro
+Icon=/home/m/Code/Dotfiles/applications/icons/pomodoro.png
+Terminal=false
+Categories=Utility;
+Keywords=focus;work;break;pausa;

@@ -167,8 +167,8 @@ name = "pomodoro"
 kind = "pomodoro"
 
 [[source]]
-name = "timer"
-kind = "timer"
+name = "countdown"
+kind = "countdown"
 
 [[source]]
 name = "stopwatch"
@@ -231,9 +231,6 @@ kind = "label"
 text = "{sway.mode}"
 hide_when = "default"
 
-# the pomodoro while a session runs (stopped, its text is the icon
-# alone); it starts from the Timer launcher entry (timer.sh), like the
-# countdowns. Right click pauses and resumes, middle skips the phase
 [[module]]
 name = "pomodoro"
 kind = "label"
@@ -273,19 +270,16 @@ items = [
 label = "Laps, latest first"
 items = "stopwatch.laps"
 max = 5
-title = "Lap {number} · {split}"
+title = "{name} · {split}"
 detail = "Total {total}"
 aside = "{timestamp}"
 
-# the countdowns, one next to the other, each with its seconds and its
-# label; a right click stops that one. They start from the Timer launcher
-# entry (timer.sh)
 [[module]]
-name = "timer"
+name = "countdown"
 kind = "list"
-items = "timer.items"
+items = "countdown.items"
 item_text = "󰔟 {text} {label}"
-item_right = "lintel-bar timer stop {label|sh}"
+item_right = "lintel-bar countdown stop {label|sh}"
 
 # the StatusNotifier icons (Telegram, blueman ...): left click activates
 # (or opens the menu when the item is only a menu), right click the menu,

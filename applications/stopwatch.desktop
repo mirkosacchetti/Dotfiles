@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Cronometro
-Comment=Start, pause and stop the stopwatch, and record laps
-Exec=/home/m/Code/Dotfiles/scripts/stopwatch.sh
-Icon=/home/m/Code/Dotfiles/applications/icons/timer.png
+Comment=Label a run and record laps
+Exec=/home/m/.local/bin/lintel-bar stopwatch
+Icon=/home/m/Code/Dotfiles/applications/icons/stopwatch.png
 Terminal=false
 Categories=Utility;
-Keywords=stopwatch;lap;giri;timer;
+Keywords=crono;cronometro;stopwatch;lap;giri;

@@ -237,6 +237,7 @@ popover.tray-menu separator { background-color: #6a95b9; min-height: 1px; margin
 .picker .row.selected { background-color: #304860; }
 /* the hover shows as the selection, since it moves it */
 .picker .row .detail { color: #89c5dd; font-size: 12px; margin-left: 8px; }
+.picker .row.guide label { color: #8098ad; font-style: italic; }
 /* a line shown whole (the notifications' history): the icon, the
    label (`.title`) and the detail under it, wrapped; the detail has no
    margin of a detail beside the label */
