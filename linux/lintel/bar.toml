@@ -194,7 +194,7 @@ triggers = ["hover", "refresh", "timer:600"]
 [[source]]
 name = "agents"
 kind = "listen"
-command = "lintel agents follow"
+command = "lintel-agents follow"
 initial = '{"asks": 0}'
 
 # ---- modules: left -----------------------------------------------------
