@@ -280,6 +280,15 @@ icon_size = 16
 spacing = 4
 
 [[module]]
+name = "notifications"
+kind = "notifications"
+side = "left"
+title = "Notifications"
+text = "{notifications.text|or:󰂜}"
+class = "{notifications.class}"
+hints = [["↑ ↓", "scroll"], ["Home / End", "newest / oldest"]]
+
+[[module]]
 name = "mpris"
 title = "Player"
 markup = true
@@ -458,15 +467,6 @@ hints = [["‹ ›", "month"], ["L 1", "today"]]
 # events listed under the grid; a click on one opens it in Mailer
 events = "events"
 event_click = "mailer event open {id}"
-
-[[module]]
-name = "notifications"
-kind = "notifications"
-side = "right"
-title = "Notifications"
-text = "{notifications.text|or:󰂜}"
-class = "{notifications.class}"
-hints = [["↑ ↓", "scroll"], ["Home / End", "newest / oldest"]]
 
 [[module]]
 name = "controls"
