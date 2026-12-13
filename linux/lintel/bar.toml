@@ -459,10 +459,15 @@ hints = [["‹ ›", "month"], ["L 1", "today"]]
 events = "events"
 event_click = "mailer event open {id}"
 
-# the system's controls in one card: the power actions under the title,
-# the uptime, the CPU's power profile (the one in use is marked),
-# switches for Tailscale, Syncthing, the night light and zen, and the
-# last five notifications
+[[module]]
+name = "notifications"
+kind = "notifications"
+side = "right"
+title = "Notifications"
+text = "{notifications.text|or:󰂜}"
+class = "{notifications.class}"
+hints = [["↑ ↓", "scroll"], ["Home / End", "newest / oldest"]]
+
 [[module]]
 name = "controls"
 side = "right"
@@ -516,10 +521,3 @@ detail = "{zen.info}"
 state = "{zen.active}"
 on = "lintel-bar zen on"
 off = "lintel-bar zen off"
-
-[module.rows]
-label = "Notifications"
-items = "notifications.recent"
-max = 5
-title = "{clock}  {app}"
-detail = "{text}"
