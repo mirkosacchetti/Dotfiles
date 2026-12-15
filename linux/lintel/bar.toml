@@ -359,6 +359,34 @@ detail = "{detail}"
 meter = "{percent}"
 class = "{class}"
 
+[[source]]
+name = "vox"
+kind = "listen"
+initial = '{"state":"down","bars":""}'
+command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","bars":""}'"""
+
+[[module]]
+name = "vox-start"
+kind = "label"
+side = "right"
+text = "{vox.state|only:idle|if:Call}"
+click = "lintel-vox start"
+
+[[module]]
+name = "vox-end"
+kind = "label"
+side = "right"
+text = "{vox.state|only:live|if:End}{vox.bars|sp}"
+class = "running"
+click = "lintel-vox hang-up"
+
+[[module]]
+name = "vox-down"
+kind = "label"
+side = "right"
+text = "{vox.state|only:down|if:Vox?}"
+class = "warning"
+
 [[module]]
 name = "recording"
 side = "right"
