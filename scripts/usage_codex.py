@@ -161,15 +161,27 @@ def answer_of(result):
     return Answer(limits, PLANS.get(plan, plan.replace("_", " ").capitalize()))
 
 
+def expired(error):
+    msg = str(error.get("message") or "").lower()
+    return any(k in msg for k in ("401", "unauthorized", "token_expired", "expired"))
+
+
 def ask(credential):
     with Server(credential.where) as codex:
         codex.ask(1, "initialize", {"clientInfo": {"name": "usage-widget", "version": "1"}})
         codex.tell({"method": "initialized", "params": {}})
         answer = codex.ask(2, "account/rateLimits/read")
+        if isinstance(answer.get("error"), dict) and expired(answer["error"]):
+            # rateLimits/read does not refresh an expired OAuth token on its own.
+            codex.ask(3, "account/read", {"refreshToken": True})
+            answer = codex.ask(4, "account/rateLimits/read")
     error = answer.get("error")
     if isinstance(error, dict):
-        said = str(error.get("message") or "")[:120]
-        raise Failed("not signed in with ChatGPT: codex login", "none") if "auth" in said.lower() else Failed(said or "codex refused")
+        raw = str(error.get("message") or "")
+        if expired(error):
+            raise Failed("ChatGPT token expired: codex login", "refused")
+        said = raw[:120]
+        raise Failed("not signed in with ChatGPT: codex login", "none") if "auth" in raw.lower() else Failed(said or "codex refused")
     return answer_of(answer.get("result") if isinstance(answer.get("result"), dict) else {})
 
 
