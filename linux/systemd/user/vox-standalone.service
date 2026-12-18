@@ -1,0 +1,8 @@
+[Unit]
+Description=Standalone Vox call
+
+[Service]
+Type=exec
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/lib/operator-call/bin/operator-call --answer %h/.local/lib/operator-call/share/answer-codex
+KillMode=mixed

@@ -299,7 +299,7 @@ name = "vox-start"
 kind = "label"
 side = "left"
 text = "{vox.state|only:idle|if:Call}"
-click = "lintel-vox start"
+click = "systemctl --user start vox-standalone.service"
 
 [[module]]
 name = "vox-end"
