@@ -295,28 +295,6 @@ initial = '{"state":"down","bars":""}'
 command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","bars":""}'"""
 
 [[module]]
-name = "vox-start"
-kind = "label"
-side = "left"
-text = "{vox.state|only:idle|if:Call}"
-click = "systemctl --user start vox-standalone.service"
-
-[[module]]
-name = "vox-end"
-kind = "label"
-side = "left"
-text = "{vox.state|only:live|if:End}{vox.bars|sp}"
-class = "running"
-click = "lintel-vox hang-up"
-
-[[module]]
-name = "vox-down"
-kind = "label"
-side = "left"
-text = "{vox.state|only:down|if:Vox?}"
-class = "warning"
-
-[[module]]
 name = "mpris"
 title = "Player"
 markup = true
@@ -358,35 +336,6 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 
 # ---- modules: right ----------------------------------------------------
 
-# AI Providers Meter (the `usage` source above): in the card, under each
-# provider's name and plan, its limits two to a row as cells (session
-# left, week or month right, a window alone across the row), each with
-# its window, estimated end and reset time above the meter. Only
-# providers with a subscription are shown. The logo has
-# no colour by the agents' state: that is lintel's tray item's
-[[module]]
-name = "providers"
-side = "right"
-title = "AI Providers Meter"
-text = "󰚩"
-
-[module.rows]
-items = "usage.rows"
-title = "{title}"
-link = "{link}"
-detail = "{detail}"
-aside = "{reset}"
-meter = "{percent}"
-class = "{class}"
-
-[module.rows.cells]
-items = "cells"
-label = "{label}"
-value = "{until|sp|pre:until}"
-detail = "{detail}"
-meter = "{percent}"
-class = "{class}"
-
 [[module]]
 name = "recording"
 side = "right"
@@ -426,6 +375,65 @@ hints = [["M 2", "next input"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
 
 [[module.buttons]]
 items = [{ text = "Mixer", command = "pavucontrol -t 4" }]
+
+# the Operator call: three labels, one shown at a time by vox.state, in one
+# fixed 12-cell slot so the voice meter never moves its neighbours
+[[module]]
+name = "vox-start"
+kind = "label"
+side = "right"
+text = "{vox.state|only:idle|if:󰏲}{vox.state|only:idle|if:Call|sp}"
+min_chars = 12
+max_chars = 12
+click = "systemctl --user start vox-standalone.service"
+
+[[module]]
+name = "vox-end"
+kind = "label"
+side = "right"
+text = "{vox.state|only:live|if:󰏲}{vox.state|only:live|if:End|sp}{vox.bars|sp}"
+class = "running"
+min_chars = 12
+max_chars = 12
+click = "lintel-vox hang-up"
+
+[[module]]
+name = "vox-down"
+kind = "label"
+side = "right"
+text = "{vox.state|only:down|if:󰏲}{vox.state|only:down|if:Vox?|sp}"
+class = "warning"
+min_chars = 12
+max_chars = 12
+
+# AI Providers Meter (the `usage` source above): in the card, under each
+# provider's name and plan, its limits two to a row as cells (session
+# left, week or month right, a window alone across the row), each with
+# its window, estimated end and reset time above the meter. Only
+# providers with a subscription are shown. The logo has
+# no colour by the agents' state: that is lintel's tray item's
+[[module]]
+name = "providers"
+side = "right"
+title = "AI Providers Meter"
+text = "󰚩"
+
+[module.rows]
+items = "usage.rows"
+title = "{title}"
+link = "{link}"
+detail = "{detail}"
+aside = "{reset}"
+meter = "{percent}"
+class = "{class}"
+
+[module.rows.cells]
+items = "cells"
+label = "{label}"
+value = "{until|sp|pre:until}"
+detail = "{detail}"
+meter = "{percent}"
+class = "{class}"
 
 [[module]]
 name = "display"
