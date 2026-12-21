@@ -1,8 +1,10 @@
 [Unit]
 Description=Standalone Vox call
+Requires=operator.service
+After=operator.service
 
 [Service]
 Type=exec
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
-ExecStart=%h/.local/lib/operator-call/bin/operator-call --codex
+ExecStart=%h/Code/Projects/lintel/bin/operator call
 KillMode=mixed

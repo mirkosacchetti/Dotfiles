@@ -1,0 +1,17 @@
+# The Operator (~/Code/Projects/lintel, cmd/operator): the one
+# conversation with the Creator, on $XDG_RUNTIME_DIR/lintel-operator.sock.
+# Always on: it answers `operator say`, `operator chat` and the voice call
+# (vox-standalone.service), and follows every project lintel serves.
+#   systemctl --user enable --now operator
+# PATH: the harnesses its turns run (codex, claude, agy).
+[Unit]
+Description=The Operator, between the Creator and the teams of lintel
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/Code/Projects/lintel/bin/operator serve --agents %h/Code/Agents
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=default.target
