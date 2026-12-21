@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case ${1:-} in
+    O1|O2|O3|O4) workspace=$1 ;;
+    *) exit 2 ;;
+esac
+
+exec 9>"$XDG_RUNTIME_DIR/operator-workspace.lock"
+flock -w 6 9
+outputs=$(swaymsg -rt get_workspaces)
+target=$(jq -er '.[] | select(.focused) | .output' <<<"$outputs")
+current=$(jq -r --arg name "$workspace" '.[] | select(.name == $name) | .output' <<<"$outputs")
+command="workspace --no-auto-back-and-forth $workspace"
+if [[ -n $current && $current != "$target" ]]; then
+    command+="; move workspace to output \"$target\"; workspace --no-auto-back-and-forth $workspace"
+fi
+swaymsg -q "$command"
+[[ $workspace == O1 ]] || exit 0
+
+dashboard='[con_mark="^operator-dashboard$"]'
+if swaymsg -rt get_marks | jq -e 'index("operator-dashboard") != null' >/dev/null; then
+    swaymsg -q "$dashboard move container to workspace O1; $dashboard focus"
+    exit 0
+fi
+chromium --app=http://localhost:7174/ 9>&- </dev/null >/dev/null 2>&1 &
+for ((i=0; i<50; i++)); do
+    if swaymsg -rt get_marks | jq -e 'index("operator-dashboard") != null' >/dev/null; then
+        exit 0
+    fi
+    sleep 0.1
+done
+exit 1
