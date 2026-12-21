@@ -135,7 +135,7 @@ bindsym $mod+$alt+2 exec /home/m/Code/Dotfiles/scripts/operator-workspace O2
 bindsym $mod+$alt+3 exec /home/m/Code/Dotfiles/scripts/operator-workspace O3
 bindsym $mod+$alt+4 exec /home/m/Code/Dotfiles/scripts/operator-workspace O4
 for_window [app_id="^chrome-localhost__-Default$" title="^lintel$"] mark --add operator-dashboard, move container to workspace O1
-for_window [app_id="^org\.operator\."] floating enable, move container to workspace O1, resize set width 460 px height 320 px, move position center
+for_window [app_id="^org\.operator\."] floating enable, move container to workspace O1, resize set width 460 px height 320 px
 # navigate active workspaces
 bindsym $mod+Tab workspace back_and_forth
 bindgesture swipe:right workspace next
@@ -222,7 +222,7 @@ assign [app_id="sublime_merge"] workspace $ws_stuff
 # floating later keeps the border it was born with (default_border none), so
 # every "floating enable" and "move scratchpad" below sets it, like
 # float-toggle.sh. NautilusPreviewer is sushi, the file preview in nautilus.
-for_window [app_id="^(org.pulseaudio.pavucontrol|nwg-displays)$" tiling] floating enable, border normal, resize set 88 ppt 88 ppt, move position center
+for_window [app_id="^(org.pulseaudio.pavucontrol|nwg-displays)$" tiling] floating enable, border normal, resize set 88 ppt 88 ppt
 for_window [app_id="^(blueman-manager|org.gnome.Calculator|org.gnome.NautilusPreviewer)$"] floating enable, border normal
 # browser picture-in-picture: Firefox titles it "Picture-in-Picture",
 # Chromium "Picture in picture"; only while tiling, like the rules above
@@ -233,7 +233,7 @@ for_window [title="Picture[- ]in[- ][Pp]icture$" tiling] floating enable, border
 # bar (the bar shows the title, with the scratchpad's icon); only while
 # still tiling, i.e. new: after a reload sway runs for_window again on the
 # next title change, which would pop the player up at every new song
-for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt, move position center
+for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt
 
 ###########  
 ### style
