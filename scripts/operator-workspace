@@ -12,7 +12,7 @@ outputs=$(swaymsg -rt get_workspaces)
 target=$(jq -er '.[] | select(.focused) | .output' <<<"$outputs")
 current=$(jq -r --arg name "$workspace" '.[] | select(.name == $name) | .output' <<<"$outputs")
 command="workspace --no-auto-back-and-forth $workspace"
-if [[ -n $current && $current != "$target" ]]; then
+if [[ $workspace != O1 && -n $current && $current != "$target" ]]; then
     command+="; move workspace to output \"$target\"; workspace --no-auto-back-and-forth $workspace"
 fi
 swaymsg -q "$command"

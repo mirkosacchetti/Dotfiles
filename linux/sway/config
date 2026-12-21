@@ -129,6 +129,7 @@ bindsym $mod+7 workspace $wx_ai
 bindsym $mod+8 workspace number 8
 bindsym $mod+9 workspace $ws_mail
 bindsym $mod+0 workspace $ws_main
+workspace O1 output "LG Electronics LG HDR 4K 0x00006D62"
 bindsym $mod+$alt+1 exec /home/m/Code/Dotfiles/scripts/operator-workspace O1
 bindsym $mod+$alt+2 exec /home/m/Code/Dotfiles/scripts/operator-workspace O2
 bindsym $mod+$alt+3 exec /home/m/Code/Dotfiles/scripts/operator-workspace O3
