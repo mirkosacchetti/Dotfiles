@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# operator-show O1|O2|O3|O4 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
-# switching to it or taking the focus, then sends one notification: "NAME is ready in O3".
+# operator-show O1..O10 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
+# switching to it or taking the focus, then sends one notification with a button that goes there: "NAME is ready in O3".
 set -euo pipefail
 
-case ${1:-} in
-    O1|O2|O3|O4) workspace=$1 ;;
-    *) echo "usage: operator-show O1|O2|O3|O4 NAME URL|COMMAND [ARG...]" >&2; exit 2 ;;
-esac
+[[ ${1:-} =~ ^O([1-9]|10)$ ]] || { echo "usage: operator-show O1..O10 NAME URL|COMMAND [ARG...]" >&2; exit 2; }
+workspace=$1
 name=${2:?a name} && shift 2
 [[ $# -gt 0 ]] || { echo "nothing to open" >&2; exit 2; }
 # A profile of its own: the everyday browser would open the page in its own process, on its own workspace.
-[[ $1 != http://* && $1 != https://* && $1 != file://* ]] ||
-    set -- chromium --user-data-dir="${XDG_CACHE_HOME:-$HOME/.cache}/operator-show/$workspace" --no-first-run --no-default-browser-check --app="$1"
+profile=${XDG_CACHE_HOME:-$HOME/.cache}/operator-show/$workspace
+browser=
+if [[ $1 == http://* || $1 == https://* || $1 == file://* ]]; then
+    # A browser that already runs with this profile opens the window itself: the rules must name it too.
+    browser=$(readlink "$profile/SingletonLock" || true)
+    browser=${browser##*-}
+    [[ -n $browser && -d /proc/$browser ]] || browser=
+    set -- chromium --user-data-dir="$profile" --no-first-run --no-default-browser-check --app="$1"
+fi
 
 windows() {
     swaymsg -rt get_tree | jq -c --arg w "$workspace" '[.. | objects | select(.type? == "workspace" and .name == $w) | .. | objects | select(.pid?) | .id]'
@@ -23,11 +28,13 @@ before=$(windows)
 systemd-run --user --quiet --collect --unit "$unit" --working-directory "$PWD" \
     bash -c 'until [[ -e $0 ]]; do sleep 0.02; done; rm -f "$0"; exec "$@"' "$gate" "$@"
 pid=$(systemctl --user show "$unit" -p MainPID --value)
-swaymsg -q "assign [pid=$pid] workspace $workspace; no_focus [pid=$pid]"
+for p in $pid $browser; do
+    swaymsg -q "assign [pid=$p] workspace $workspace; no_focus [pid=$p]"
+done
 touch "$gate"
 for ((i=0; i<150; i++)); do
     if jq -e --argjson old "$before" '. - $old | length > 0' <<<"$(windows)" >/dev/null; then
-        notify-send -a Operator "$name is ready in $workspace"
+        "$(dirname "$(realpath "$0")")/operator-notify" "$workspace" "$name is ready in $workspace"
         exit 0
     fi
     sleep 0.1

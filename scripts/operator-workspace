@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# operator-workspace O1|O2|O3|O4: goes to that workspace on the screen where it lives (sway/config).
+# operator-workspace O1..O10: goes to that workspace on the screen where it lives (sway/config).
 # O1 opens the dashboard when none is there.
 set -euo pipefail
 
-case ${1:-} in
-    O1|O2|O3|O4) workspace=$1 ;;
-    *) exit 2 ;;
-esac
+[[ ${1:-} =~ ^O([1-9]|10)$ ]] || exit 2
+workspace=$1
 
 exec 9>"$XDG_RUNTIME_DIR/operator-workspace.lock"
 flock -w 6 9
