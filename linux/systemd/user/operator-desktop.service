@@ -1,0 +1,12 @@
+[Unit]
+Description=The reader of the Operator's dashboard
+
+[Service]
+RuntimeDirectory=operator-o1
+RuntimeDirectoryMode=0700
+ExecStart=%h/.local/lib/lintel/current/operator-desktop --config %h/.config/operator-o1/config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

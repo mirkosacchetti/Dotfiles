@@ -6,5 +6,5 @@ After=operator.service
 [Service]
 Type=exec
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
-ExecStart=%h/Code/Projects/lintel/bin/operator call
+ExecStart=%h/.local/lib/lintel/current/operator call
 KillMode=mixed

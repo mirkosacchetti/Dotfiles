@@ -9,7 +9,7 @@ Description=The Operator, between the Creator and the teams of lintel
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
-ExecStart=%h/Code/Projects/lintel/bin/operator serve --agents %h/Code/Agents
+ExecStart=%h/.local/lib/lintel/current/operator serve --agents %h/Code/Agents
 Restart=on-failure
 RestartSec=1
 
