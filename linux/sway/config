@@ -129,13 +129,21 @@ bindsym $mod+7 workspace $wx_ai
 bindsym $mod+8 workspace number 8
 bindsym $mod+9 workspace $ws_mail
 bindsym $mod+0 workspace $ws_main
-workspace O1 output "LG Electronics LG HDR 4K 0x00006D62"
+# the Operator's: on the LG while it is connected, else on the screen there is
+set $operator_output "LG Electronics LG HDR 4K 0x00006D62"
+workspace O1 output $operator_output
+workspace O2 output $operator_output
+workspace O3 output $operator_output
+workspace O4 output $operator_output
 bindsym $mod+$alt+1 exec /home/m/Code/Dotfiles/scripts/operator-workspace O1
 bindsym $mod+$alt+2 exec /home/m/Code/Dotfiles/scripts/operator-workspace O2
 bindsym $mod+$alt+3 exec /home/m/Code/Dotfiles/scripts/operator-workspace O3
 bindsym $mod+$alt+4 exec /home/m/Code/Dotfiles/scripts/operator-workspace O4
 for_window [app_id="^chrome-localhost__-Default$" title="^lintel$"] mark --add operator-dashboard, move container to workspace O1
-for_window [app_id="^org\.operator\."] floating enable, move container to workspace O1, resize set width 460 px height 320 px
+# assigned, not moved: a window that maps on another workspace never takes the focus
+assign [app_id="^org\.(operator\.|lintel\.OperatorO1$)"] workspace O1
+no_focus [app_id="^org\.(operator\.|lintel\.OperatorO1$)"]
+for_window [app_id="^org\.operator\."] floating enable, resize set width 460 px height 320 px
 # navigate active workspaces
 bindsym $mod+Tab workspace back_and_forth
 bindgesture swipe:right workspace next

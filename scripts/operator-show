@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# operator-show O1|O2|O3|O4 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
+# switching to it or taking the focus, then sends one notification: "NAME is ready in O3".
+set -euo pipefail
+
+case ${1:-} in
+    O1|O2|O3|O4) workspace=$1 ;;
+    *) echo "usage: operator-show O1|O2|O3|O4 NAME URL|COMMAND [ARG...]" >&2; exit 2 ;;
+esac
+name=${2:?a name} && shift 2
+[[ $# -gt 0 ]] || { echo "nothing to open" >&2; exit 2; }
+# A profile of its own: the everyday browser would open the page in its own process, on its own workspace.
+[[ $1 != http://* && $1 != https://* && $1 != file://* ]] ||
+    set -- chromium --user-data-dir="${XDG_CACHE_HOME:-$HOME/.cache}/operator-show/$workspace" --no-first-run --no-default-browser-check --app="$1"
+
+windows() {
+    swaymsg -rt get_tree | jq -c --arg w "$workspace" '[.. | objects | select(.type? == "workspace" and .name == $w) | .. | objects | select(.pid?) | .id]'
+}
+gate=$(mktemp -u "$XDG_RUNTIME_DIR/operator-show.XXXXXX")
+unit=operator-show-$(date +%s%N)
+before=$(windows)
+# It waits for its Sway rules before it becomes the program, with the same PID.
+systemd-run --user --quiet --collect --unit "$unit" --working-directory "$PWD" \
+    bash -c 'until [[ -e $0 ]]; do sleep 0.02; done; rm -f "$0"; exec "$@"' "$gate" "$@"
+pid=$(systemctl --user show "$unit" -p MainPID --value)
+swaymsg -q "assign [pid=$pid] workspace $workspace; no_focus [pid=$pid]"
+touch "$gate"
+for ((i=0; i<150; i++)); do
+    if jq -e --argjson old "$before" '. - $old | length > 0' <<<"$(windows)" >/dev/null; then
+        notify-send -a Operator "$name is ready in $workspace"
+        exit 0
+    fi
+    sleep 0.1
+done
+echo "no new window on $workspace in 15 seconds: see journalctl --user -u $unit" >&2
+exit 1
