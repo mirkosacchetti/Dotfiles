@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Call the Operator
+Comment=Talk with the Operator
+Exec=systemctl --user start vox-live.service
+Icon=call-start
+Terminal=false
+Categories=AudioVideo;

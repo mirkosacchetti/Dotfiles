@@ -1,0 +1,14 @@
+[Unit]
+Description=Call with the Operator
+Requires=operator.service
+After=operator.service
+
+[Service]
+Type=exec
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/lib/lintel/current/operator live
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" = success ] || notify-send "Live call" "It did not start or it broke off. Another call may be running. The journal of vox-live says why."'
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=20
+Restart=no

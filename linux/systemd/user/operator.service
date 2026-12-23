@@ -1,7 +1,7 @@
 # The Operator (~/Code/Projects/lintel, cmd/operator): the one
 # conversation with the Creator, on $XDG_RUNTIME_DIR/lintel-operator.sock.
 # Always on: it answers `operator say`, `operator chat` and the voice call
-# (vox-standalone.service), and follows every project lintel serves.
+# (vox-live.service), and follows every project lintel serves.
 #   systemctl --user enable --now operator
 # PATH: the harnesses its turns run (codex, claude, agy).
 [Unit]

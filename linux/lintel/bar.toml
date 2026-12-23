@@ -385,7 +385,7 @@ side = "right"
 text = "{vox.state|only:idle|if:󰏲}{vox.state|only:idle|if:Call|sp}"
 min_chars = 12
 max_chars = 12
-click = "systemctl --user start vox-standalone.service"
+click = "systemctl --user start vox-live.service"
 
 [[module]]
 name = "vox-end"
