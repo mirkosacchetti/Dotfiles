@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# operator-projects: gives the Operator's dashboard each project that lintel serves here and it does not know yet, and restarts its reader.
+# operator-projects.path runs it when lintel opens or closes a socket. A project that stops being served stays in the dashboard.
+set -euo pipefail
+config=${1:-$HOME/.config/operator-o1/config-sessions.json}
+sockets=${XDG_RUNTIME_DIR:?}/lintel
+# No restart during a call, and a project that comes in the meantime is read after it.
+[[ $# -gt 0 ]] || while systemctl --user -q is-active vox-live.service; do sleep 5; done
+exec 9<"$(dirname "$config")"
+flock 9
+new='[]'
+while read -r line; do
+  name=$(sed -n 's/.* --name \([^ ]*\).*/\1/p' <<<"$line")
+  root=$(sed -n 's/.* --dir \([^ ]*\).*/\1/p' <<<"$line")
+  [[ -n $name && -d $root && -S $sockets/$name.sock ]] || continue
+  new=$(jq -c --arg n "$name" --arg r "$(realpath "$root")" --arg s "$sockets/$name.sock" \
+    '. + [{id: $n, name: $n, root: $r, rootRevision: "r1", source: "lintel-observe-v1", socket: $s}]' <<<"$new")
+done < <(systemctl --user show 'lintel-*.service' --state=active -p ExecStart --value | sed 's/ ; .*argv\[\]=/ /; s/ ;.*//')
+next=$(jq --argjson new "$new" '(.projects | map(.id)) as $known | .projects += ($new | map(select(.id as $i | $known | index($i) | not)))' "$config")
+added=$(jq -r --slurpfile old "$config" '[.projects[].id] - [$old[0].projects[].id] | join(" ")' <<<"$next")
+[[ -n $added ]] || exit 0
+(umask 077 && printf '%s\n' "$next" >"$config.new")
+mv "$config.new" "$config"
+echo "added $added"
+[[ $# -eq 0 ]] || exit 0
+systemctl --user restart operator-desktop.service

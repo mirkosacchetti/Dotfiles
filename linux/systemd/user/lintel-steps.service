@@ -3,7 +3,7 @@ Description=Read the commands of the turns of the teams that have ended
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/lib/lintel/sessions/lintel-sessions teams %h/.local/share/lintel/lintel.db %h/.local/share/lintel/lintel-vox.db %h/.local/share/lintel/vi.db %h/.local/share/lintel/lintel-bar.db %h/.local/share/lintel/works.db
+ExecStart=/bin/sh -c 'exec "$HOME"/.local/lib/lintel/sessions/lintel-sessions teams "$HOME"/.local/share/lintel/*.db'
 CPUSchedulingPolicy=idle
 IOSchedulingClass=idle
 SyslogLevel=warning

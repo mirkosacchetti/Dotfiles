@@ -1,0 +1,8 @@
+[Unit]
+Description=A project that lintel begins to serve
+
+[Path]
+PathChanged=%t/lintel
+
+[Install]
+WantedBy=default.target

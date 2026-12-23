@@ -1,0 +1,8 @@
+[Unit]
+Description=Give the Operator's dashboard the projects that lintel serves
+
+[Service]
+Type=oneshot
+# The socket stands a moment before its service counts as active.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=%h/Code/Dotfiles/scripts/operator-projects
