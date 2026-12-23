@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c is critical: 50 seconds on screen,
+# operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c is critical,
 # -r puts it in the place of notification ID.
 set -euo pipefail
 
