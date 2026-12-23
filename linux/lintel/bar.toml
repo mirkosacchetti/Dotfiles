@@ -346,36 +346,6 @@ class = "recording"
 right = "$S/record-toggle.sh"
 hints = [["R 3", "stop"]]
 
-[[module]]
-name = "volume"
-side = "right"
-title = "Audio output"
-text = "{audio.sink.text}"
-info = "{audio.sink.info}"
-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-middle = "$S/cycle.sh sink"
-scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"
-scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
-hints = [["M 2", "next output"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
-
-[[module.buttons]]
-items = [{ text = "Mixer", command = "pavucontrol" }]
-
-[[module]]
-name = "mic"
-side = "right"
-title = "Audio input"
-text = "{audio.source.text}"
-info = "{audio.source.info}"
-right = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-middle = "$S/cycle.sh source"
-scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 2%+"
-scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 2%-"
-hints = [["M 2", "next input"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
-
-[[module.buttons]]
-items = [{ text = "Mixer", command = "pavucontrol -t 4" }]
-
 # the Operator call: three labels, one shown at a time by vox.state, in one
 # fixed 12-cell slot so the voice meter never moves its neighbours
 [[module]]
@@ -405,6 +375,36 @@ text = "{vox.state|only:down|if:󰏲}{vox.state|only:down|if:Vox?|sp}"
 class = "warning"
 min_chars = 12
 max_chars = 12
+
+[[module]]
+name = "mic"
+side = "right"
+title = "Audio input"
+text = "{audio.source.text}"
+info = "{audio.source.info}"
+right = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+middle = "$S/cycle.sh source"
+scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 2%+"
+scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 2%-"
+hints = [["M 2", "next input"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Mixer", command = "pavucontrol -t 4" }]
+
+[[module]]
+name = "volume"
+side = "right"
+title = "Audio output"
+text = "{audio.sink.text}"
+info = "{audio.sink.info}"
+right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+middle = "$S/cycle.sh sink"
+scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"
+scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+hints = [["M 2", "next output"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
+
+[[module.buttons]]
+items = [{ text = "Mixer", command = "pavucontrol" }]
 
 # AI Providers Meter (the `usage` source above): in the card, under each
 # provider's name and plan, its limits two to a row as cells (session
