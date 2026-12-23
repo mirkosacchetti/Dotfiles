@@ -1,6 +1,6 @@
 [Unit]
 Description=Call with the Operator
-Requires=operator.service
+Wants=operator.service
 After=operator.service
 
 [Service]
