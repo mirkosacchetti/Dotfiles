@@ -307,7 +307,7 @@ set $purple               #b48ead
 # pre-session attempts may have left (tolerated: a fresh session has
 # nothing to clear) and starts the service. exec_always just makes sure
 # it runs after a reload too, where starting an active service is a no-op.
-exec sh -c 'dbus-update-activation-environment --systemd SWAYSOCK WAYLAND_DISPLAY XDG_SESSION_TYPE && { systemctl --user reset-failed lintel-bar.service || true; } && systemctl --user start lintel-bar.service'
+exec sh -c 'dbus-update-activation-environment --systemd SWAYSOCK WAYLAND_DISPLAY XDG_SESSION_TYPE && { systemctl --user reset-failed lintel-bar.service || true; } && systemctl --user start lintel-bar.service; /home/m/Code/Dotfiles/scripts/operator-login'
 exec_always systemctl --user start lintel-bar.service
 
 ###########  
