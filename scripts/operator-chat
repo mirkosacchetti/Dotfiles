@@ -1,0 +1,12 @@
+#!/bin/bash
+# The chat of the Operator in a window of its own, in the scratchpad (sway's
+# for_window on app_id operator-chat). One window: started again, it shows it.
+exec 9> "$XDG_RUNTIME_DIR/operator-chat.lock"; flock 9
+window() { swaymsg -t get_tree | jq -r 'first(.. | objects | select(.app_id? == "operator-chat") | "\(.id) \(.scratchpad_state)") // empty'; }
+read -r id state < <(window)
+if [[ -z $id ]]; then
+    alacritty --class operator-chat --title Operator -e "$HOME/.local/lib/lintel/current/operator" chat 9>&- &
+    for _ in {1..50}; do sleep 0.1; read -r id state < <(window) && break; done
+fi
+if [[ $state == none ]]; then swaymsg -q "[con_id=$id] focus"
+elif [[ -n $id ]]; then "$(dirname "$(realpath "$0")")/scratchpad-ctl.sh" show "$id" 9>&-; fi
