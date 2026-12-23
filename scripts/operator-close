@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # operator-close O2..O10|CON_ID [TITLE]: closes the Operator's own windows there, with TITLE only those whose title contains it.
 # When that leaves the shown workspace empty, its screen shows O1. The keyboard stays in the window where it was.
-# Only windows that operator-show opened are closed: exit 1 when there is none.
+# Only windows that operator-show opened are closed, never the chat of the Creator: exit 1 when there is none.
 set -euo pipefail
 
 [[ ${1:-} =~ ^(O([2-9]|10)|[0-9]+)$ ]] || { echo "usage: operator-close O2..O10|CON_ID [TITLE]" >&2; exit 2; }
@@ -13,7 +13,7 @@ mine() {
 }
 windows() {
     tree | jq -r --arg t "$target" --arg n "$title" '.. | objects | select(.type? == "workspace" and (.name | test("^O([2-9]|10)$"))) | .name as $w
-        | .. | objects | select(.pid? and ($w == $t or (.id | tostring) == $t) and ((.name // "") | contains($n))) | "\($w) \(.id) \(.pid)"'
+        | .. | objects | select(.pid? and .app_id? != "operator-chat" and ($w == $t or (.id | tostring) == $t) and ((.name // "") | contains($n))) | "\($w) \(.id) \(.pid)"'
 }
 
 closed=() workspace=
