@@ -30,7 +30,6 @@ from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, nu
 
 ID = "kimi"
 NAME = "Kimi"
-TTL = 60
 # the endpoints of Kimi Code's plan, China's and the global one: a token
 # goes to one of them and nowhere else
 CHINA = "https://api.kimi.com/coding/v1"

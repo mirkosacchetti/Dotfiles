@@ -178,15 +178,14 @@ kind = "stopwatch"
 # AI Providers Meter: what is used of the subscriptions the coding agents
 # run on (Anthropic, OpenAI through OpenCode, Codex, Antigravity, Ollama
 # Cloud, Kimi, Z.ai), only those there is one of on this machine. Asked
-# when the card opens (not again within a minute) and every ten minutes,
-# for the samples each limit's pace is measured on; usage.py and its
-# collectors (usage_NAME.py) say how
+# only when the card opens, each at most once in ten minutes; usage.py and
+# its collectors (usage_NAME.py) say how
 [[source]]
 name = "usage"
 kind = "command"
 command = "$S/usage.py"
 initial = '{"rows": []}'
-triggers = ["hover", "refresh", "timer:600"]
+triggers = ["hover", "refresh"]
 
 # The coding agents' summary, as lintel's service says it now and at each
 # change: its counts colour the AI logo below (`asks`, the requests of

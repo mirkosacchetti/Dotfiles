@@ -19,7 +19,6 @@ from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, pe
 
 ID = "zai"
 NAME = "Z.ai"
-TTL = 60
 HOSTS = {"zai": "https://api.z.ai", "zhipu": "https://open.bigmodel.cn"}
 PATH = "/api/monitor/usage/quota/limit"
 # authentication failed, no credential, token expired, a second factor

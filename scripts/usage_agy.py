@@ -10,9 +10,8 @@ Subscribed: agy keeps its token to itself, so the limits are asked of agy:
 (Gemini; Claude and GPT) with what is left of its week and of its 5 hours.
 A group not used yet says no time to start again. The AI credits, when
 there are some, come from `agy -p /credits`. agy signed in with a Gemini
-API key has no plan: it exits with 2. Its log is not written (a run every
-ten minutes would fill its folder). Starting agy is not free, so an answer
-stands for some minutes.
+API key has no plan: it exits with 2. Its log is not written (each run
+would add one to its folder).
 """
 
 import json
@@ -28,8 +27,6 @@ from usage_lib import Answer, Credential, Failed, Limit, main, moment, number, p
 
 ID = "agy"
 NAME = "Antigravity"
-# an answer stands this long: asking starts a program
-TTL = 300
 # how long agy's answer is waited for
 WAIT = 30
 WINDOWS = {"weekly": ("Weekly", 7 * 86400), "5h": ("Session (5h)", 5 * 3600)}

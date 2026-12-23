@@ -21,8 +21,6 @@ from usage_lib import Answer, Credential, Failed, Limit, fetch, main, moment, nu
 
 ID = "ollama"
 NAME = "Ollama Cloud"
-# ten requests a minute are allowed, one a minute is asked for
-TTL = 60
 API = "https://ollama.com/api"
 
 

@@ -9,7 +9,6 @@ from usage_lib import Answer, Credential, Failed
 
 ID = "openai"
 NAME = "OpenAI"
-TTL = 60
 
 
 def api(path):

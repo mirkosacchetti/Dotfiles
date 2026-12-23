@@ -37,7 +37,10 @@ spend; else, and in a sample from before the amounts, it is the percent.
 A window whose length its collector knows had nothing spent when it
 began: that is its first point, while the samples do not reach back so
 far. Points that do not reach back the whole day give the pace over what
-they cover, from half an hour (a quarter for a session). A window that
+they cover, from a quarter of the span on (six hours, a quarter of an hour
+for a session). The samples come only when the card is opened: a point
+more than two spans old is not counted, and a last measure older than
+that quarter gives no pace. A window that
 started again (what is spent fell, or the time it starts again moved, of
 a limit with no amounts: with them, the fall alone says it) is measured
 from then. No pace, or a pace of nothing: no estimate; and
@@ -51,10 +54,9 @@ one that is configured here, and whose service gave limits or whose plan
 is known. One with no sign-in on this machine, or with no plan behind its
 key, has no rows. One that cannot be asked now shows what was last known
 of it, and since when.
-The bar runs this when the card opens (the `hover` trigger), and every
-ten minutes (`timer:600`) for the samples: the times are counted then,
-and a provider is not asked again within its own minute (`--force` asks
-anyway).
+The bar runs this only when the card opens (the `hover` trigger): the
+times are counted then, and a provider is not asked again within ten
+minutes, answered or not (`--force` asks anyway).
 
     usage.py [--force] [--all] [PROVIDER ...]
         --all       every provider's record too: configured or not,
@@ -91,7 +93,7 @@ ALERT = 100
 # the span of samples a pace is measured over, and the least that gives
 # one (seconds): a day of work and rest for a long window and for credits,
 # an hour for a session (a window shorter than a day)
-SPAN, LEAST = 86400, 30 * 60
+SPAN, LEAST = 86400, 6 * 3600
 SESSION_SPAN, SESSION_LEAST = 3600, 15 * 60
 # how far the time a window starts again may wander between two answers
 # and still be the same window's
@@ -136,14 +138,18 @@ def ends_at(limit, samples, now, old=False):
     """When a limit ends at the pace of its samples, as a local time, which
     may have passed; None when there is no pace, or it comes no sooner than
     it starts again, or than HORIZON with no time to start again, or it has
-    passed and the measure is `old` (the card shows it as old: as of …);
+    passed and the measure is `old` (the card shows it as old: as of …), or
+    the last sample is too old to say the pace of now;
     None too when the estimate fails, whatever the reason: the row is said
     without it."""
     try:
         starts_again = timestamp(limit.resets_at)
         if starts_again is not None and starts_again <= now.timestamp():
             return None
-        end = spent_at(since_start(samples, limit.label), limit.length, 0 < limit.length < 86400)
+        points, session = since_start(samples, limit.label), short(limit)
+        if points and now.timestamp() - points[-1].at > (SESSION_LEAST if session else LEAST):
+            return None
+        end = spent_at(points, limit.length, session)
         bound = now.timestamp() + HORIZON if starts_again is None else starts_again
         if end is None or end >= bound:
             return None
@@ -215,7 +221,9 @@ def spent_at(points, length=0, session=False):
     with nothing spent, when the points do not reach back to it. The pace is
     what was spent since a span before the last point, read between the two
     points around that moment; since the first point when they do not reach
-    back that far; from the least span on."""
+    back that far; from the least span on. Points more than two spans
+    before the last are left out: when it was spent, in so long a gap, is
+    not known."""
     if not points:
         return None
     line, ceiling = spending(points)
@@ -227,6 +235,7 @@ def spent_at(points, length=0, session=False):
         line.insert(0, (starts_again - length, 0.0))
     span, least = (SESSION_SPAN, SESSION_LEAST) if session else (SPAN, LEAST)
     then = at - span
+    line = [p for p in line if p[0] >= then - span]
     if line[0][0] >= then:
         base_at, base = line[0]
     else:

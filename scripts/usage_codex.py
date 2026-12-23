@@ -10,8 +10,7 @@ Subscribed: Codex keeps its sign-in to itself, so the limits are asked of
 Codex: its app-server is started (`codex app-server`, read-only), asked
 `account/rateLimits/read` over its own JSON-RPC, and ended. It gives the
 plan's name and what is used of its windows (the 5-hour one, the week,
-and a model's own when it has one). Starting Codex is not free, so an
-answer stands for some minutes.
+and a model's own when it has one).
 """
 
 import json
@@ -30,8 +29,6 @@ from usage_lib import Answer, Credential, Failed, Limit, main, moment, number, p
 
 ID = "codex"
 NAME = "ChatGPT"
-# an answer stands this long: asking starts a program
-TTL = 300
 # how long each of Codex's answers is waited for
 WAIT = 8
 PLANS = {

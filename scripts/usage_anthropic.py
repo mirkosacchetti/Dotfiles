@@ -39,7 +39,6 @@ from usage_lib import Answer, Credential, Failed, Limit, cache_dir, fetch, main,
 
 ID = "anthropic"
 NAME = "Anthropic"
-TTL = 60
 ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
 # renews the sign-in; and the usage endpoint answers the seats' long-lived
 # token only `429`: its windows come with any answer, as Claude Code's

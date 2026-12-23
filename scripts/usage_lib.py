@@ -4,8 +4,7 @@ with, the one way a provider is asked, the request, and the cache.
 A provider is a module beside this one, `usage_NAME.py`, that keeps only
 what is its own:
 
-    ID, NAME, TTL            its name here and in the card, and for how many
-                             seconds an answer stands
+    ID, NAME                 its name here and in the card
     credential() -> Credential
                              how it is set up on this machine: read from
                              the files, never from the environment,
@@ -25,6 +24,9 @@ Record. Two questions are kept apart in it:
 Only a subscribed provider is shown. A credential with no subscription
 behind it (a key that pays by the token, a plan that ended) is configured
 and not subscribed; so is one never yet answered whose plan nothing names.
+
+No provider is asked twice within ten minutes (ASK_EVERY), whether it
+answered, refused or failed: until then what it last said stands.
 
 Beside the last good answer of each sign-in its samples are kept: at each
 good answer, no more than one in five minutes, when it was and what each
@@ -47,6 +49,8 @@ from pathlib import Path
 
 # the most of an answer that is read: a usage answer is a few kilobytes
 BODY_LIMIT = 1 << 20
+# a provider is asked at most this often (seconds), after a failure too
+ASK_EVERY = 10 * 60
 # a provider that says "ask later" (429) about numbers this recent: they
 # still describe the account
 CURRENT_ENOUGH = 15 * 60
@@ -164,10 +168,11 @@ class Failed(Exception):
 
 def collect(provider, force=False):
     """A provider's Record: its credential read, and its service asked
-    unless an answer younger than the provider's TTL is kept (`force` asks
-    anyway). A check that fails leaves the last answer, stale, with why;
-    unless it only said "later" about numbers still recent, or said there
-    is no subscription, which takes the kept ones with it."""
+    unless it was within ASK_EVERY (`force` asks anyway): then its last
+    answer stands, or its last failure is said again. A check that fails
+    leaves the last answer, stale, with why; unless it only said "later"
+    about numbers still recent, or said there is no subscription, which
+    takes the kept ones with it."""
     credential = provider.credential()
     record = Record(provider.ID, provider.NAME, credential.found, credential.source, credential.plan)
     if not credential.found:
@@ -178,13 +183,18 @@ def collect(provider, force=False):
     # how old the kept answer is; with none, older than any
     age = time.time() - kept["fetched"] if kept else float("inf")
     record.samples = cache.samples()
-    if kept and not force and 0 <= age < provider.TTL:
+    failure = None if force else cache.failure()
+    if kept and not force and not failure and 0 <= age < ASK_EVERY:
         return _with(record, kept)
     try:
         if credential.paused:
             raise Failed(credential.paused, "paused")
+        if failure:
+            raise failure
         answer = provider.ask(credential)
     except Failed as why:
+        if why is not failure and why.kind != "paused":
+            cache.write_failure(why)
         if why.kind == "none":
             cache.forget()
             record.plan, record.status, record.samples = "", str(why), []
@@ -199,6 +209,7 @@ def collect(provider, force=False):
     now = {"fetched": int(time.time()), "plan": answer.plan or (kept or {}).get("plan", ""), "limits": [asdict(l) for l in answer.limits],
            "summary": answer.summary, "detail": answer.detail}
     cache.write(now)
+    cache.clear_failure()
     record.samples = cache.add_sample(now["fetched"], answer.limits)
     return _with(record, now)
 
@@ -272,6 +283,7 @@ class _Cache:
         digest = hashlib.sha256(str(who).encode("utf-8", "surrogatepass")).hexdigest()[:16]
         self.path = cache_dir() / f"{provider_id}-{digest}.json"
         self.samples_path = cache_dir() / f"{provider_id}-{digest}.samples.json"
+        self.failure_path = cache_dir() / f"{provider_id}-{digest}.failure.json"
 
     def read(self):
         """The kept answer as it reads now, or None: a window whose time to
@@ -295,6 +307,20 @@ class _Cache:
 
     def write(self, answer):
         _write_private(self.path, answer)  # failed: the next opening asks again
+
+    def failure(self):
+        """The failure of an ask within ASK_EVERY, or None."""
+        kept = read_json(self.failure_path)
+        at = number(kept.get("at")) if isinstance(kept, dict) else None
+        if at is None or not 0 <= time.time() - at < ASK_EVERY:
+            return None
+        return Failed(str(kept.get("why") or ""), str(kept.get("kind") or ""))
+
+    def write_failure(self, why):
+        _write_private(self.failure_path, {"at": int(time.time()), "why": str(why), "kind": why.kind})
+
+    def clear_failure(self):
+        self.failure_path.unlink(missing_ok=True)
 
     def samples(self):
         """The samples kept, oldest first; none when there are none."""
