@@ -244,7 +244,7 @@ for_window [title="Picture[- ]in[- ][Pp]icture$" tiling] floating enable, border
 # bar (the bar shows the title, with the scratchpad's icon); only while
 # still tiling, i.e. new: after a reload sway runs for_window again on the
 # next title change, which would pop the player up at every new song
-for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian|operator-chat)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt
+for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian|operator-chat|org\.lintel\.ChatOperator)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt
 
 ###########  
 ### style
