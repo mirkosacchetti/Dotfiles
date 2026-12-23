@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tutor
+GenericName=Code tutor
+Comment=Ask about the code open in Vi
+Exec=/home/m/.local/bin/tutor
+Icon=/home/m/Code/Dotfiles/applications/icons/tutor.png
+Terminal=false
+StartupWMClass=cards.random.Tutor
+SingleMainWindow=true
+Keywords=tutor;code;chat;vi;
+Categories=Development;
