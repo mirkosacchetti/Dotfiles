@@ -1,0 +1,11 @@
+[Unit]
+Description=lintel serving works
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name works --team %h/Code/Agents/teams/Team_3.json --agents %h/Code/Agents --dir %h/Code/Projects/lintel-works
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
