@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# workspace-step next|prev [here|all] [move]: goes to the next or previous workspace in the order of the bar,
+# 1, 2, 3 ... then names without a number, then O1 to O10, round at the ends: here on the focused screen, all over every screen.
+# With move the focused window goes there and you stay.
+# Sway alone orders only names that begin with a number: the O names stay in the order in which they were made.
+set -euo pipefail
+
+[[ ${1:-} =~ ^(next|prev)$ && ${2:-here} =~ ^(here|all)$ && ${3:-move} == move ]] ||
+    { echo "usage: workspace-step next|prev [here|all] [move]" >&2; exit 2; }
+command=$(swaymsg -rt get_workspaces | jq -r --arg way "$1" --arg where "${2:-here}" --arg move "${3:-}" '
+    (.[] | select(.focused)) as $now
+    | map(select($where == "all" or .output == $now.output))
+    | sort_by(if .num >= 0 then [0, .num] else (.name | capture("^(?<letters>\\p{L}+)(?<number>[0-9]+)$")) // null
+        | if . then [2, .letters, (.number | tonumber)] else [1] end end)
+    | map(.name) | (index($now.name) + (if $way == "next" then 1 else -1 end)) as $to
+    | .[if $to == length then 0 else $to end]
+    | select(. != $now.name)
+    | (if $move == "move" then "move --no-auto-back-and-forth container to workspace " else "workspace --no-auto-back-and-forth " end) + @json')
+[[ -z $command ]] || swaymsg -q "$command"
