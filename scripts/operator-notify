@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# operator-notify [-c] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c stays until closed.
+# operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c stays until closed,
+# -r puts it in the place of notification ID.
 set -euo pipefail
 
 urgency=normal
 [[ ${1:-} != -c ]] || { urgency=critical; shift; }
-[[ ${1:-} =~ ^O([1-9]|10)$ && -n ${2:-} ]] || { echo "usage: operator-notify [-c] O1..O10 TITLE [TEXT]" >&2; exit 2; }
+replaced=0
+[[ ${1:-} != -r || ! ${2:-} =~ ^[0-9]+$ ]] || { replaced=$2; shift 2; }
+[[ ${1:-} =~ ^O([1-9]|10)$ && -n ${2:-} ]] || { echo "usage: operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]" >&2; exit 2; }
 # A unit of its own waits for the press: a press on the text counts too, also later from the history.
-exec systemd-run --user --quiet --collect --unit "operator-notify-$(date +%s%N)" \
-    bash -c 'pressed=$(notify-send -a Operator -u "$2" --action=default=Open --action=go="Go to $3" -- "$4" "$5")
+exec systemd-run --user --quiet --collect --expand-environment=no --unit "operator-notify-$(date +%s%N)" \
+    bash -c 'pressed=$(notify-send -a Operator -u "$2" -r "$6" --action=default=Open --action=go="Go to $3" -- "$4" "$5")
         [[ -z $pressed ]] || exec "$1/operator-workspace" "$3"' \
-    operator-notify "$(dirname "$(realpath "$0")")" "$urgency" "$1" "$2" "${3:-}"
+    operator-notify "$(dirname "$(realpath "$0")")" "$urgency" "$1" "$2" "${3:-}" "$replaced"
