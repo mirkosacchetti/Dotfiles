@@ -4,8 +4,6 @@
 set -euo pipefail
 config=${1:-$HOME/.config/operator-o1/config-sessions.json}
 sockets=${XDG_RUNTIME_DIR:?}/lintel
-# No restart during a call, and a project that comes in the meantime is read after it.
-[[ $# -gt 0 ]] || while systemctl --user -q is-active vox-live.service; do sleep 5; done
 exec 9<"$(dirname "$config")"
 flock 9
 new='[]'
