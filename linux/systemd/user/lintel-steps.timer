@@ -1,0 +1,9 @@
+[Unit]
+Description=Read the commands of the teams every minute
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=60s
+
+[Install]
+WantedBy=timers.target
