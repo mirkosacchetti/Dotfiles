@@ -129,18 +129,8 @@ bindsym $mod+7 workspace $wx_ai
 bindsym $mod+8 workspace number 8
 bindsym $mod+9 workspace $ws_mail
 bindsym $mod+0 workspace $ws_main
-# the Operator's: on the LG while it is connected, else on the screen there is
-set $operator_output "LG Electronics LG HDR 4K 0x00006D62"
-workspace O1 output $operator_output
-workspace O2 output $operator_output
-workspace O3 output $operator_output
-workspace O4 output $operator_output
-workspace O5 output $operator_output
-workspace O6 output $operator_output
-workspace O7 output $operator_output
-workspace O8 output $operator_output
-workspace O9 output $operator_output
-workspace O10 output $operator_output
+# the Operator's: on the secondary screen while one is connected, else on the screen there is
+exec_always /home/m/Code/Dotfiles/scripts/operator-output
 bindsym $mod+$alt+1 exec /home/m/Code/Dotfiles/scripts/operator-workspace O1
 bindsym $mod+$alt+2 exec /home/m/Code/Dotfiles/scripts/operator-workspace O2
 bindsym $mod+$alt+3 exec /home/m/Code/Dotfiles/scripts/operator-workspace O3

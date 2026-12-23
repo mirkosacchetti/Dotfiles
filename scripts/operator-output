@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# operator-output [-n]: the Operator's workspaces live on the secondary screen, when one is connected, otherwise on the
+# screen that is there. Sway runs it at its start and at a reload, output-watch.sh when screens change. -n only names the screen.
+# The main screen is the one at the corner of the layout (position 0 0); of the others an external one comes before the panel.
+set -euo pipefail
+
+screen=$(swaymsg -rt get_outputs | jq -r '[.[] | select(.active)] | sort_by(.rect.x * .rect.x + .rect.y * .rect.y)
+    | (.[1:] | sort_by(.name | startswith("eDP"))) + .[:1] | .[0].name // empty')
+[[ ${1:-} != -n ]] || { echo "$screen"; exit; }
+[[ -n $screen ]] || exit 0
+exec 9>"$XDG_RUNTIME_DIR/operator-output.lock"
+flock -w 6 9
+# Sway puts a new workspace on the first connected screen of its rules and only ever adds to them until a reload, so one
+# screen alone gets no rule, and operator-show and operator-workspace run this again after they made a workspace.
+if (( $(swaymsg -rt get_outputs | jq '[.[] | select(.active)] | length') > 1 )); then
+    rules=
+    for n in {1..10}; do rules+="workspace O$n output \"$screen\"; "; done
+    swaymsg -q "$rules"
+fi
+
+# O1 last, so that it is the one in front there. The keyboard and the pointer stay where they were: the workspace in use
+# goes after the others, once the focus is back on it, because no criterion finds it while it is empty.
+workspaces=$(swaymsg -rt get_workspaces | jq -c --arg s "$screen" 'map(.stray = ((.name | test("^O([1-9]|10)$")) and .output != $s))')
+jq -e 'any(.stray)' <<<"$workspaces" >/dev/null || exit 0
+others=$(jq -r --arg s "$screen" 'map(select(.stray and (.focused | not))) | sort_by(.name | ltrimstr("O") | -tonumber)
+    | map("[workspace=\"^\(.name)$\"] move workspace to output \"\($s)\"; ") | add // ""' <<<"$workspaces")
+focus=$(swaymsg -rt get_tree | jq -r 'first(.. | objects | select(.focused? == true and .pid?) | "[con_id=\(.id)] focus") // empty')
+[[ -n $focus ]] || focus=$(jq -r '.[] | select(.focused) | "workspace --no-auto-back-and-forth \"\(.name)\""' <<<"$workspaces")
+own=$(jq -r --arg s "$screen" '.[] | select(.stray and .focused) | "move workspace to output \"\($s)\"; "' <<<"$workspaces")
+swaymsg -q "mouse_warping none; $others$focus; ${own}mouse_warping output"

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Re-run the lid decision on every monitor hotplug.
+# Re-run the lid decision on every monitor hotplug, then put the Operator's
+# workspaces on the secondary screen.
 #
 # Sway emits an "output" IPC event when a monitor is plugged or unplugged,
 # and that is the only notification we get for the case that matters:
@@ -15,6 +16,7 @@ flock -n 9 || exit 0
 
 swaymsg -t subscribe -m '["output"]' | while read -r _; do
     /home/m/Code/Dotfiles/scripts/lid-eval.sh --settle
+    /home/m/Code/Dotfiles/scripts/operator-output
     # Floor on the handling rate. Sway emits an output event for every output
     # command, so anything in lid-eval.sh that touches an output can feed an
     # event straight back into this loop; that is exactly what happened once

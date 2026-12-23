@@ -34,6 +34,7 @@ done
 touch "$gate"
 for ((i=0; i<150; i++)); do
     if jq -e --argjson old "$before" '. - $old | length > 0' <<<"$(windows)" >/dev/null; then
+        "$(dirname "$(realpath "$0")")/operator-output" || true
         "$(dirname "$(realpath "$0")")/operator-notify" "$workspace" "$name is ready in $workspace"
         exit 0
     fi
