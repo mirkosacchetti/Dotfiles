@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Call the Operator
+NoDisplay=true
 Comment=Talk with the Operator
 Exec=systemctl --user start vox-live.service
 Icon=call-start
