@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Tutor
+GenericName=Code tutor
+Comment=Ask about the code open in Vi
+Exec=/home/m/.local/bin/tutor
+TryExec=/home/m/.local/bin/tutor
+Icon=accessories-dictionary
+Terminal=false
+Categories=Development;Education;
+Keywords=tutor;vi;code;explain;codice;spiega;
+StartupNotify=false
+StartupWMClass=cards.random.Tutor
