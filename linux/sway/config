@@ -151,7 +151,6 @@ bindsym $mod+$alt+7 exec /home/m/Code/Dotfiles/scripts/operator-workspace O7
 bindsym $mod+$alt+8 exec /home/m/Code/Dotfiles/scripts/operator-workspace O8
 bindsym $mod+$alt+9 exec /home/m/Code/Dotfiles/scripts/operator-workspace O9
 bindsym $mod+$alt+0 exec /home/m/Code/Dotfiles/scripts/operator-workspace O10
-for_window [app_id="^chrome-localhost__-Default$" title="^lintel$"] mark --add operator-dashboard, move container to workspace O1
 # assigned, not moved: a window that maps on another workspace never takes the focus
 assign [app_id="^org\.(operator\.|lintel\.OperatorO1$)"] workspace O1
 no_focus [app_id="^org\.(operator\.|lintel\.OperatorO1$)"]

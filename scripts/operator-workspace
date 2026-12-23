@@ -12,10 +12,10 @@ swaymsg -q "workspace --no-auto-back-and-forth $workspace"
 [[ $workspace == O1 ]] || exit 0
 
 dashboard() {
-    swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.OperatorO1" or ((.marks? // []) | index("operator-dashboard")))] | length > 0' >/dev/null
+    swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.OperatorO1")] | length > 0' >/dev/null
 }
 dashboard && exit 0
-chromium --app=http://localhost:7174/ 9>&- </dev/null >/dev/null 2>&1 &
+systemctl --user start operator-o1-window.service 9>&-
 for ((i=0; i<50; i++)); do
     dashboard && exit 0
     sleep 0.1
