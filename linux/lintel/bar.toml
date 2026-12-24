@@ -63,6 +63,11 @@ name = "audio"
 kind = "audio"
 initial = '{"sink": {"text": "", "info": ""}, "source": {"text": "", "info": ""}}'
 
+# what Works runs on the machines, from its files, by inotify
+[[source]]
+name = "works"
+kind = "works"
+
 # the outputs, on sway's output events and ticks
 [[source]]
 name = "display"
@@ -433,6 +438,18 @@ value = "{until|sp|pre:until}"
 detail = "{detail}"
 meter = "{percent}"
 class = "{class}"
+
+# the dots of the factory rise while something runs; still lines: it only
+# waits, crossed: the last one failed
+[[module]]
+name = "works"
+side = "right"
+title = "Works"
+text = "{works.icon}"
+value = "{works.value}"
+
+[[module.buttons]]
+items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 works" }]
 
 [[module]]
 name = "display"
