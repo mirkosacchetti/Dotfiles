@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c is critical,
-# -r puts it in the place of notification ID.
+# operator-notify [-c] [-r ID] [-v [WORDS]] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c is critical,
+# -r puts it in the place of notification ID, -v has an open call say WORDS, or the title.
 set -euo pipefail
 
 urgency=normal
 [[ ${1:-} != -c ]] || { urgency=critical; shift; }
 replaced=0
 [[ ${1:-} != -r || ! ${2:-} =~ ^[0-9]+$ ]] || { replaced=$2; shift 2; }
-[[ ${1:-} =~ ^O([1-9]|10)$ && -n ${2:-} ]] || { echo "usage: operator-notify [-c] [-r ID] O1..O10 TITLE [TEXT]" >&2; exit 2; }
+voice=()
+if [[ ${1:-} == -v ]]; then
+    shift
+    words=" "    # notify-send leaves an empty hint out
+    [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { words="${1:- }"; shift || true; }
+    voice=(--hint=string:x-lintel-voice:"$words")
+fi
+[[ ${1:-} =~ ^O([1-9]|10)$ && -n ${2:-} ]] || { echo "usage: operator-notify [-c] [-r ID] [-v [WORDS]] O1..O10 TITLE [TEXT]" >&2; exit 2; }
 # A unit of its own waits for the press: a press on the text counts too, also later from the history.
 exec systemd-run --user --quiet --collect --expand-environment=no --unit "operator-notify-$(date +%s%N)" \
-    bash -c 'pressed=$(notify-send -a Operator -u "$2" -r "$6" --action=default=Open --action=go="Go to $3" -- "$4" "$5")
+    bash -c 'pressed=$(notify-send -a Operator -u "$2" -r "$6" "${@:7}" --action=default=Open --action=go="Go to $3" -- "$4" "$5")
         [[ -z $pressed ]] || exec "$1/operator-workspace" "$3"' \
-    operator-notify "$(dirname "$(realpath "$0")")" "$urgency" "$1" "$2" "${3:-}" "$replaced"
+    operator-notify "$(dirname "$(realpath "$0")")" "$urgency" "$1" "$2" "${3:-}" "$replaced" "${voice[@]}"

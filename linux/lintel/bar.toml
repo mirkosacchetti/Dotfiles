@@ -26,6 +26,7 @@ scratchpad = "$S/scratchpad-ctl.sh show {id}"   # a scratchpad window, placed th
 [notifications]
 # seconds on screen per urgency (defaults 4, 6 and 0: until closed)
 timeout_low = 3
+voice = "~/.local/lib/lintel/current/operator"   # has an open call say the hint x-lintel-voice
 timeout_normal = 4
 timeout_critical = 0
 

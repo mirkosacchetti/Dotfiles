@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# operator-show O1..O10 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
+# operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
 # switching to it or taking the focus, then sends one notification with a button that goes there: "NAME is ready in O3".
+# -v has an open call say WORDS, or that sentence.
 set -euo pipefail
 
-[[ ${1:-} =~ ^O([1-9]|10)$ ]] || { echo "usage: operator-show O1..O10 NAME URL|COMMAND [ARG...]" >&2; exit 2; }
+voice=()
+if [[ ${1:-} == -v ]]; then
+    voice=(-v); shift
+    [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { voice+=("${1:- }"); shift || true; }
+fi
+[[ ${1:-} =~ ^O([1-9]|10)$ ]] || { echo "usage: operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]" >&2; exit 2; }
 workspace=$1
 name=${2:?a name} && shift 2
 [[ $# -gt 0 ]] || { echo "nothing to open" >&2; exit 2; }
@@ -35,7 +41,7 @@ touch "$gate"
 for ((i=0; i<150; i++)); do
     if jq -e --argjson old "$before" '. - $old | length > 0' <<<"$(windows)" >/dev/null; then
         "$(dirname "$(realpath "$0")")/operator-output" || true
-        "$(dirname "$(realpath "$0")")/operator-notify" "$workspace" "$name is ready in $workspace"
+        "$(dirname "$(realpath "$0")")/operator-notify" "${voice[@]}" "$workspace" "$name is ready in $workspace"
         exit 0
     fi
     sleep 0.1
