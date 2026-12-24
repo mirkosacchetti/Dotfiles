@@ -250,8 +250,9 @@ for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.de
 ### style
 ###########  
 font pango:JetBrainsMono Nerd Font, bold 10
-#gaps inner 2
-#gaps outer 0
+gaps inner 7
+gaps outer -7
+smart_gaps on
 default_border none
 default_floating_border normal
 # Nord Lumon: Lumon's grounds, Nord's colours
