@@ -13,7 +13,9 @@ CLOCK = time.CLOCK_BOOTTIME
 TIMEOUT = 3_000_000_000
 INTERVAL = 1_000_000_000 // 15
 MAX_LINE = 512
-CELLS = 6
+BARS = 5
+# The levels Vox gives of speech, in decibels: a flat bar up to the first, a full one from the second.
+SOFT, LOUD = -30, -6
 
 
 def now():
@@ -37,40 +39,54 @@ def snapshot(line):
         raise ValueError
     if not data["connected"] and level != 0:
         raise ValueError
-    # Validate exact tokens before rounding, keeping subnormal speech in the first cell.
+    # Validate exact tokens before rounding, so that subnormal speech stays above zero.
     return data["connected"], float(max(level, Decimal("0.001"))) if level else 0
 
 
+def height(level):
+    return max(1, min(100, round(100 * (20 * math.log10(level) - SOFT) / (LOUD - SOFT)))) if level else 0
+
+
 class Meter:
+    """Five bars, each the loudest moment of one interval, the newest at the right."""
+
     def __init__(self):
         self.last = None
-        self.peak = 0
+        self.level = self.peak = 0
+        self.levels = [0] * BARS
         self.draw_at = 0
 
-    def show(self, state, bars=""):
-        if (state, bars) != self.last:
-            frame = json.dumps({"state": state, "bars": bars}, ensure_ascii=False)
+    def show(self, state):
+        if (state, self.levels) != self.last:
+            frame = json.dumps({"state": state, "levels": self.levels})
             self.last = None  # TERM during the write must not suppress the final down.
             os.write(1, (frame + "\n").encode("utf-8"))
-            self.last = state, bars
+            self.last = state, self.levels
+
+    def flat(self, state):
+        self.level = self.peak = self.draw_at = 0
+        self.levels = [0] * BARS
+        self.show(state)
+
+    def moves(self):
+        return bool(self.level or self.peak or any(self.levels))
 
     def sample(self, connected, level):
-        if level == 0:
-            self.peak = self.draw_at = 0
-            if connected:
-                self.show("live", "·" * CELLS)
-            else:
-                self.show("idle")
-        else:
-            self.peak = max(self.peak, level)
+        if not connected:
+            self.flat("idle")
+            return
+        self.level = level
+        self.peak = max(self.peak, level)
+        if not self.moves():
+            self.show("live")
 
     def draw(self, at):
-        if self.peak and at >= self.draw_at:
-            # Eight dB per cell, with one lit cell even for very soft speech.
-            count = max(1, CELLS + math.ceil(20 * math.log10(self.peak) / 8))
-            self.show("live", "▮" * count + "·" * (CELLS - count))
+        if self.moves() and at >= self.draw_at:
+            # Vox writes only what changes: a level holds until the next one.
+            self.levels = [*self.levels[1:], height(max(self.peak, self.level))]
             self.peak = 0
             self.draw_at = at + INTERVAL
+            self.show("live")
 
 
 def follow(child, timer, meter):
@@ -83,7 +99,7 @@ def follow(child, timer, meter):
     deadline = now() + TIMEOUT
     pending = b""
     while True:
-        wake = min(deadline, meter.draw_at) if meter.peak else deadline
+        wake = min(deadline, meter.draw_at) if meter.moves() else deadline
         os.timerfd_settime_ns(timer, flags=os.TFD_TIMER_ABSTIME, initial=wake)
         events = dict(poll.poll())
         # Discard even readable bytes when the deadline passed during suspend.
@@ -137,7 +153,7 @@ def main():
         stopping = True
 
     meter = Meter()
-    meter.show("down")
+    meter.flat("down")
     timer = os.timerfd_create(CLOCK, flags=os.TFD_CLOEXEC)
     try:
         # A TERM during Popen must wait until we can reap the follower.
@@ -153,7 +169,7 @@ def main():
         finally:
             try:
                 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-                meter.show("down")
+                meter.flat("down")
             finally:
                 stop(child)
     finally:

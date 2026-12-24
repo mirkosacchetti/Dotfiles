@@ -291,8 +291,8 @@ hints = [["↑ ↓", "scroll"], ["Home / End", "newest / oldest"]]
 [[source]]
 name = "vox"
 kind = "listen"
-initial = '{"state":"down","bars":""}'
-command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","bars":""}'"""
+initial = '{"state":"down","levels":[]}'
+command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","levels":[]}'"""
 
 [[module]]
 name = "mpris"
@@ -346,35 +346,34 @@ class = "recording"
 right = "$S/record-toggle.sh"
 hints = [["R 3", "stop"]]
 
-# the Operator call: three labels, one shown at a time by vox.state, in one
-# fixed 12-cell slot so the voice meter never moves its neighbours
+# the Operator call: five thin bars, the level of the voice in a call and flat
+# without one; three labels, one shown at a time by vox.state, in the same
+# place. Grey: no call, blue: listening, red: microphone muted, yellow: no Vox
 [[module]]
 name = "vox-start"
 kind = "label"
 side = "right"
-text = "{vox.state|only:idle|if:󰏲}{vox.state|only:idle|if:Call|sp}"
-min_chars = 12
-max_chars = 12
+text = "{vox.state|only:idle}"
+class = "muted"
+bars = "vox.levels"
 click = "systemctl --user start vox-live.service"
 
 [[module]]
 name = "vox-end"
 kind = "label"
 side = "right"
-text = "{vox.state|only:live|if:󰏲}{vox.state|only:live|if:End|sp}{vox.bars|sp}"
-class = "running"
-min_chars = 12
-max_chars = 12
+text = "{vox.state|only:live}"
+class = "{audio.source.muted|if:alert} running"
+bars = "vox.levels"
 click = "lintel-vox hang-up"
 
 [[module]]
 name = "vox-down"
 kind = "label"
 side = "right"
-text = "{vox.state|only:down|if:󰏲}{vox.state|only:down|if:Vox?|sp}"
+text = "{vox.state|only:down}"
 class = "warning"
-min_chars = 12
-max_chars = 12
+bars = "vox.levels"
 
 [[module]]
 name = "mic"
