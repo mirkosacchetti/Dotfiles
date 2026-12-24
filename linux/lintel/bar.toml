@@ -314,7 +314,7 @@ items = [{ text = "Next track", command = "playerctl next" }]
 
 [[module]]
 name = "title"
-title = "Window"
+title = "{scratchpad.class|if:Scratchpad|or:Window}"
 side = "center"
 # only on the bar of the output that has the focus
 per_output = "sway.output"
