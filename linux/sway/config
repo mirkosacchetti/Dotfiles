@@ -16,7 +16,8 @@ set $term alacritty
 set $browser chromium
 
 #output * bg /home/m/Code/Dotfiles/images/Nighthawks_by_Edward_Hopper_1942.jpg fill
-output * bg "#16242d" solid_color
+output * bg /home/m/Code/Dotfiles/images/lintel-factory-wide.png fill #c0cdd9
+output DP-1 bg /home/m/Code/Dotfiles/images/lintel-factory-upright.png fill #c0cdd9
 
 ###########  
 ### i/o
