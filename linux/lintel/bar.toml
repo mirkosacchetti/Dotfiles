@@ -560,3 +560,10 @@ detail = "{zen.info}"
 state = "{zen.active}"
 on = "lintel-bar zen on"
 off = "lintel-bar zen off"
+
+[[module.toggles]]
+label = "Window tabs"
+detail = "{tabs.info}"
+state = "{tabs.on}"
+on = "lintel-bar tabs on"
+off = "lintel-bar tabs off"
