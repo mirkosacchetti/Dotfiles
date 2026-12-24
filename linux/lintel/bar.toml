@@ -300,6 +300,7 @@ markup = true
 text = "{mpris.text}"
 max_chars = 60
 info = "{mpris.info}"
+value = "{mpris.class}"
 # middle: the next player (a source, never a play); the next track in
 # the card
 middle = "playerctld shift"
@@ -513,20 +514,20 @@ info = "{power-info}"
 [[module.buttons]]
 top = true
 items = [
-  { text = "󰍃 Logout", command = "swaymsg exit" },
-  { text = "󰌾 Lock", command = "swaylock" },
-  { text = "󰤄 Suspend", command = "systemctl suspend" },
-  { text = "󰜉 Reboot", command = "systemctl reboot" },
-  { text = "󰐥 Off", command = "systemctl poweroff" },
+  { text = "Logout", command = "swaymsg exit" },
+  { text = "Lock", command = "swaylock" },
+  { text = "Suspend", command = "systemctl suspend" },
+  { text = "Reboot", command = "systemctl reboot" },
+  { text = "Off", command = "systemctl poweroff" },
 ]
 
 [[module.buttons]]
 label = "Power profile"
 state = "{profile.profile}"
 items = [
-  { text = " Saver", value = "power-saver", command = "powerprofilesctl set power-saver" },
-  { text = " Balanced", value = "balanced", command = "powerprofilesctl set balanced" },
-  { text = " Performance", value = "performance", command = "powerprofilesctl set performance" },
+  { text = "Saver", value = "power-saver", command = "powerprofilesctl set power-saver" },
+  { text = "Balanced", value = "balanced", command = "powerprofilesctl set balanced" },
+  { text = "Performance", value = "performance", command = "powerprofilesctl set performance" },
 ]
 
 [[module.toggles]]
