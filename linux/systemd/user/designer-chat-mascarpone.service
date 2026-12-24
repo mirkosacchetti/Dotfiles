@@ -4,7 +4,7 @@ After=lintel-mascarpone.service
 
 [Service]
 Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/lib/lintel/dashboard/lintel chat serve --name mascarpone --agents %h/Code/Agents --dir %h/Code/Projects/Mascarpone
+ExecStart=%h/.local/lib/lintel/dashboard/lintel chat serve --name mascarpone --agents %h/Code/Agents/teams/OpenAI --dir %h/Code/Projects/Mascarpone
 Restart=on-failure
 RestartSec=5
 

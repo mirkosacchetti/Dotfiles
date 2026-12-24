@@ -3,7 +3,7 @@ Description=lintel serving mascarpone
 
 [Service]
 Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/lib/lintel/current/lintel serve --name mascarpone --team %h/Code/Agents/teams/Team_4.json --agents %h/Code/Agents --dir %h/Code/Projects/Mascarpone
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name mascarpone --team %h/Code/Agents/teams/Team_4.json --agents %h/Code/Agents/teams/OpenAI --dir %h/Code/Projects/Mascarpone
 Restart=on-failure
 RestartSec=5
 
