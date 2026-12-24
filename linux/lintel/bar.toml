@@ -235,7 +235,6 @@ hide_when = "default"
 name = "pomodoro"
 kind = "label"
 text = "{pomodoro.text}"
-class = "{pomodoro.class}"
 hide_when = "󰔛"
 middle = "lintel-bar pomodoro skip"
 right = "lintel-bar pomodoro toggle"
@@ -301,7 +300,6 @@ markup = true
 text = "{mpris.text}"
 max_chars = 60
 info = "{mpris.info}"
-class = "{mpris.class}"
 # middle: the next player (a source, never a play); the next track in
 # the card
 middle = "playerctld shift"
@@ -342,7 +340,6 @@ side = "right"
 title = "Recording"
 text = "{recording}"
 info = "wf-recorder is running"
-class = "recording"
 right = "$S/record-toggle.sh"
 hints = [["R 3", "stop"]]
 
