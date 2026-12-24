@@ -3,7 +3,7 @@ Description=lintel serving lintel
 
 [Service]
 Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/lib/lintel/current/lintel serve --name lintel --team %h/Code/Agents/teams/lintel-15.json --agents %h/Code/Agents --dir %h/Code/Projects/lintel
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name lintel --team %h/Code/Agents/teams/lintel-15.json --agents %h/Code/Agents --dir %h/Code/Projects/lintel --reads %h/Documents/lintel --reads %h/Code/Projects/lintel-next
 Restart=on-failure
 RestartSec=5
 
