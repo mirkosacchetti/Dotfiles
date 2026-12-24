@@ -1,0 +1,11 @@
+[Unit]
+Description=lintel serving mailer
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name mailer --team %h/Code/Agents/teams/Team_7.json --agents %h/Code/Agents --dir %h/Code/Projects/mailer-plan
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
