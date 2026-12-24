@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# kick-live CHANNEL: one notification when a new stream of that Kick channel has started. KICK_API names another source, for a trial.
+set -euo pipefail
+
+channel=${1:?a channel}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/kick-live/$channel
+answer=$(curl -fsS -m 20 -A "live-check/1.0" "${KICK_API:-https://kick.com/api/v2/channels}/$channel/livestream") || exit 0
+IFS=$'\t' read -r id title < <(jq -r '.data // empty | [.id, (.session_title // "" | gsub("\\s+"; " ") | @html)] | @tsv' <<<"$answer") || exit 0
+[[ -n ${id:-} && $id != "$(cat "$state" 2>/dev/null)" ]] || exit 0
+
+# A unit of its own waits for the press, also later from the history.
+systemd-run --user --quiet --collect --expand-environment=no --unit "kick-live-$channel-$id" \
+    bash -c 'pressed=$(notify-send -a Kick --action=default=Open --action=go="Open Kick" -- "$1 is live on Kick" "$2")
+        [[ -z $pressed ]] || exec systemd-run --user --quiet --collect brave "https://kick.com/$1"' kick-live "$channel" "$title"
+mkdir -p "${state%/*}"
+echo "$id" >"$state"

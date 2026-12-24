@@ -1,0 +1,9 @@
+[Unit]
+Description=Look every 15 minutes whether xQc is live on Kick
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=15min
+
+[Install]
+WantedBy=timers.target
