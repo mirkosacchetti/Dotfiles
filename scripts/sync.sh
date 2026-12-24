@@ -31,7 +31,7 @@ status() {
 # a failure says why in a notification, the switch goes back on refresh
 run() {
     local out
-    out=$("$@" 2>&1) || notify-send -i dialog-error Sync "$* failed: $out"
+    out=$("$@" 2>&1) || notify-send -a Sync -i dialog-error "$* failed: $out"
 }
 
 case $1:$2 in

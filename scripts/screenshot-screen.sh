@@ -12,4 +12,4 @@ mkdir -p "$DIR"
 
 grim -o "$OUTPUT" "$FILE" || exit 1
 wl-copy < "$FILE"
-notify-send -u low "Screenshot" "Screen saved to ~/Pictures/screenshots and copied to clipboard"
+notify-send -a Screenshot -u low "Screen saved to ~/Pictures/screenshots and copied to clipboard"

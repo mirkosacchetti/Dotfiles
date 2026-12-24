@@ -5,4 +5,4 @@ SELECTION=$(slurp 2>/dev/null)
 [[ -z $SELECTION ]] && exit 0
 
 grim -g "$SELECTION" - | wl-copy || exit 1
-notify-send -u low "Screenshot" "Region copied to clipboard"
+notify-send -a Screenshot -u low "Region copied to clipboard"

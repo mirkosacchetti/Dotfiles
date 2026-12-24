@@ -10,7 +10,7 @@ SELECTION=$(slurp 2>/dev/null)
 RESULT=$(grim -g "$SELECTION" - | zbarimg -q --raw -Sdisable -Sqrcode.enable - 2>/dev/null)
 
 if [[ -z $RESULT ]]; then
-  notify-send -u critical "No QR code found" "Select a region containing a QR code"
+  notify-send -a "QR code" -u critical "No QR code found" "Select a region containing a QR code"
   exit 1
 fi
 
@@ -18,4 +18,4 @@ fi
 # value goes to the clipboard and nowhere else, marked sensitive so clipboard
 # history skips it.
 printf '%s' "$RESULT" | wl-copy --sensitive
-notify-send "QR code copied to clipboard"
+notify-send -a "QR code" "QR code copied to clipboard"

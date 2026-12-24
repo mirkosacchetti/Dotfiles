@@ -5,4 +5,4 @@ GEOM=$(swaymsg -t get_tree | jq -j '.. | select(.type?) | select(.focused).rect 
 [[ -z $GEOM ]] && exit 1
 
 grim -g "$GEOM" - | wl-copy
-notify-send -u low "Screenshot" "Window copied to clipboard"
+notify-send -a Screenshot -u low "Window copied to clipboard"

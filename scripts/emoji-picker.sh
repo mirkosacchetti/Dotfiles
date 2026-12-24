@@ -4,4 +4,4 @@
 LINE=$(lintel-bar pick emoji Emoji < "$HOME/Code/Dotfiles/scripts/emoji.txt") || exit 0
 [[ -z $LINE ]] && exit 0
 printf '%s' "${LINE%% *}" | wl-copy
-notify-send -u low "Emoji" "${LINE%% *} copied to clipboard"
+notify-send -a Emoji -u low "${LINE%% *} copied to clipboard"

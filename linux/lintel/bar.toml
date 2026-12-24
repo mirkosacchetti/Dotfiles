@@ -76,7 +76,7 @@ initial = '{"text": "", "info": ""}'
 [[source]]
 name = "recording"
 kind = "command"
-command = "pgrep -x wf-recorder > /dev/null && echo ⏺ || true"
+command = "pgrep -x wf-recorder > /dev/null && echo rec || true"
 triggers = ["refresh", "hover"]
 
 # the panel's backlight raises a uevent on every write and is read from
@@ -348,7 +348,8 @@ hints = [["R 3", "stop"]]
 
 # the Operator call: five thin bars, the level of the voice in a call and flat
 # without one; three labels, one shown at a time by vox.state, in the same
-# place. Grey: no call, blue: listening, red: microphone muted, yellow: no Vox
+# place. Grey: no call, in ink: a call, with a crossed tile: no Vox. A muted
+# microphone shows in its own module
 [[module]]
 name = "vox-start"
 kind = "label"
@@ -363,7 +364,6 @@ name = "vox-end"
 kind = "label"
 side = "right"
 text = "{vox.state|only:live}"
-class = "{audio.source.muted|if:alert} running"
 bars = "vox.levels"
 click = "lintel-vox hang-up"
 
@@ -372,7 +372,7 @@ name = "vox-down"
 kind = "label"
 side = "right"
 text = "{vox.state|only:down}"
-class = "warning"
+class = "down"
 bars = "vox.levels"
 
 [[module]]

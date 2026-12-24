@@ -15,7 +15,7 @@ HOME_DIR=$HOME/Code/Agents/Coder
 
 # sway's own PATH may lack ~/.local/bin, where lintel is
 export PATH="$HOME/.local/bin:$PATH"
-cd "$HOME_DIR" || { notify-send -i dialog-error "Coder Assistant" "no $HOME_DIR"; exit 1; }
+cd "$HOME_DIR" || { notify-send -a "Coder Assistant" -i dialog-error "no $HOME_DIR"; exit 1; }
 
 exec /home/m/Code/Dotfiles/scripts/tmux-launch.sh coder "Coder Assistant" "$HOME_DIR" -- \
     opencode --continue

@@ -13,4 +13,4 @@ print('#%02x%02x%02x' % im.getpixel((0, 0)))
 [[ -z $HEX ]] && exit 1
 
 printf '%s' "$HEX" | wl-copy
-notify-send -u low "Color picker" "$HEX copied to clipboard"
+notify-send -a "Color picker" -u low "$HEX copied to clipboard"
