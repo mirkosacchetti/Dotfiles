@@ -41,7 +41,6 @@
     "ui.diagnostic.error": {"undercurl": "#d5757d"},
     "ui.diagnostic.info": {"undercurl": "#89c5dd"},
     "ui.git.added.word": {"undercurl": "#a3be8c"},
-    "ui.git.conflict": {"fg": "#d5757d"},
     "ui.git.removed": {"fg": "#d5757d"},
     "ui.git.removed.word": {"fg": "#dce5ef", "bg": "#44363e"},
     "ui.text": {"fg": "#dce5ef", "bg": "#16242d"},
