@@ -28,7 +28,6 @@ dnsmasq
 docker
 docker-compose
 dotnet-sdk
-dunst
 efibootmgr
 eog
 fastfetch

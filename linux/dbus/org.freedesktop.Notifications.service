@@ -1,0 +1,7 @@
+# Notifications are lintel-bar's: one sent while the bar restarts waits for it, and no other program is started.
+# Linked in ~/.local/share/dbus-1/services, which comes before /usr/share. When the bar is broken: remove the link,
+# run "busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig", stop lintel-bar, start another daemon.
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/usr/bin/false
+SystemdService=lintel-bar.service
