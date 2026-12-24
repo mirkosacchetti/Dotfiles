@@ -1,0 +1,11 @@
+[Unit]
+Description=lintel serving lintel-dashboard
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name lintel-dashboard --team %h/Code/Agents/teams/lintel-dashboard.json --agents %h/Code/Agents/teams/Gemini --dir %h/Code/Projects/lintel-dashboard --reads %h/Documents/lintel-dashboard --reads %h/Documents/lintel/plan --reads %h/Code/Projects/lintel-ui --reads %h/Code/Projects/lintel-ui-chat --reads %h/Code/Projects/mailer-plan --reads %h/Code/Projects/vi --reads %h/Code/Projects/fi_v2 --reads %h/Code/Projects/chats --reads %h/.local/lib/lintel/dashboard --reads %h/.cargo/registry/src --reads %h/Code/Agents/skills --reads %h/Code/Agents/AGENTS.md --reads %h/Code/Agents/VISION.md --reads %h/Code/Agents/Designer --reads %h/Code/Agents/Producer --reads %h/Code/Agents/Developer --reads %h/Code/Agents/Reviewer --reads %h/Code/Agents/Tester --reads %h/Code/Agents/Builder
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
