@@ -10,7 +10,7 @@
 # when their text changes. See README.md for the module-by-module account.
 
 [bar]
-height = 28
+height = 20
 card_width = 360
 scripts = "/home/m/Code/Dotfiles/scripts"   # $S in the commands
 leave_delay_ms = 150     # a card stays this long after the pointer leaves
