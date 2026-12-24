@@ -13,7 +13,7 @@ from unittest import mock
 sys.dont_write_bytecode = True
 
 import usage
-from usage_lib import Answer, Credential, Failed, Limit, collect, sample
+from usage_lib import Answer, Credential, Failed, Limit, Record, collect, sample
 
 NOW = 1_800_000_000
 HOUR, DAY = 3600, 86400
@@ -133,6 +133,16 @@ class Pace(unittest.TestCase):
 
     def test_a_measure_too_old_gives_no_pace(self):
         self.assertIsNone(self.ends(5 * HOUR, (1, 30), (0.5, 40)))
+
+
+class Rows(unittest.TestCase):
+    def test_a_provider_that_cannot_be_asked_says_its_plan_and_since_when(self):
+        record = Record("kimi", "Kimi", plan="Pro", limits=[Limit("L", 40, "", length=DAY)], fetched=NOW, stale=True, status="later")
+        now = datetime.fromtimestamp(NOW).astimezone()
+        heading, limit = usage.rows_of(record, now)
+        self.assertEqual((heading["title"], heading["plan"], heading["class"]), ("Kimi", "Pro", "provider"))
+        self.assertEqual(heading["detail"], f"as of {now:%H:%M} (later)")
+        self.assertEqual(limit["cells"][0]["percent"], 40)
 
 
 if __name__ == "__main__":

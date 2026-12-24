@@ -4,13 +4,14 @@ run on, for the bar's card of that name.
 
 Prints one JSON object, the `usage` variable of the bar. Its `rows` are
 the card's, ready to show: for each provider with a subscription a row
-that names it and its plan (class `provider`), then its limits two to a
+that names it, with its plan and, when it could not be asked now, since
+when the rest is known (class `provider`), then its limits two to a
 row, as `cells`: the session (a window shorter than a day) on the left,
 the longer window on the right, each with its percent, its meter, the
 time it starts again and `alert` as its class when it is all spent:
 
-    {"rows": [{"title": "Anthropic · Max 20x", "percent": "", "detail": "", "class": "provider"},
-              {"title": "", "percent": "", "detail": "", "reset": "", "class": "", "cells": [
+    {"rows": [{"title": "Anthropic", "plan": "Max 20x", "percent": "", "detail": "", "class": "provider"},
+              {"title": "", "percent": "", "detail": "", "class": "", "cells": [
                   {"label": "5h", "value": "12%", "detail": "23:22", "percent": 12, "class": "", "until": ""},
                   {"label": "7d", "value": "69%", "detail": "Fri 04:59", "percent": 69, "class": "", "until": "Wed 20:40"}]},
               ...],
@@ -321,19 +322,19 @@ def limit_rows(limits, samples, now, old=False):
         else:
             title = bucket or ("All models" if named else "")
             cells = [cell(group[side], samples, now, old) for side in ("short", "long") if side in group]
-        rows.append({"title": title, "percent": "", "detail": "", "reset": "", "class": "", "cells": cells})
+        rows.append({"title": title, "percent": "", "detail": "", "class": "", "cells": cells})
     return rows
 
 
 def rows_of(record, now):
     """A subscribed provider as the card shows it: a row that names it and
     its plan, then its limits; or, with none known yet, why."""
-    heading = [record.name, record.plan]
+    notes = []
     if record.stale:
         # what was last known, and since when
         since = datetime.fromtimestamp(record.fetched).astimezone().strftime("%H:%M" if now.timestamp() - record.fetched < 86400 else "%-d %b %H:%M")
-        heading.append(f"as of {since} ({record.status})")
-    rows = [{"title": " · ".join(filter(None, heading)), "percent": "", "detail": "", "class": "provider"}]
+        notes.append(f"as of {since} ({record.status})")
+    rows = [{"title": record.name, "plan": record.plan, "percent": "", "detail": "", "class": "provider"}]
     link = {
         "openai": "https://chatgpt.com/settings/usage",
         "codex": "https://chatgpt.com/codex/settings/usage",
@@ -344,7 +345,8 @@ def rows_of(record, now):
     if link:
         rows[0]["link"] = link
     if record.id == "openai" and not record.limits:
-        rows[0]["detail"] = "Plan limits: see ChatGPT usage ↗"
+        notes.append("Plan limits: see ChatGPT usage ↗")
+    rows[0]["detail"] = "\n".join(notes)
     samples = measured(record)
     rows += limit_rows(record.limits, samples, now, record.stale)
     if record.summary:

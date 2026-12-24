@@ -408,7 +408,7 @@ items = [{ text = "Mixer", command = "pavucontrol" }]
 # AI Providers Meter (the `usage` source above): in the card, under each
 # provider's name and plan, its limits two to a row as cells (session
 # left, week or month right, a window alone across the row), each with
-# its window, estimated end and reset time above the meter. Only
+# its meter, and below it its window, estimated end and reset time. Only
 # providers with a subscription are shown. The logo has
 # no colour by the agents' state: that is lintel's tray item's
 [[module]]
@@ -422,7 +422,7 @@ items = "usage.rows"
 title = "{title}"
 link = "{link}"
 detail = "{detail}"
-aside = "{reset}"
+aside = "{plan}"
 meter = "{percent}"
 class = "{class}"
 
