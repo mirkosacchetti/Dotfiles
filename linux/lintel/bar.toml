@@ -277,7 +277,6 @@ item_right = "lintel-bar countdown stop {label|sh}"
 name = "tray"
 kind = "tray"
 icon_size = 16
-spacing = 4
 
 [[module]]
 name = "notifications"
