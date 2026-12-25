@@ -408,6 +408,12 @@ scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"
 scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
 hints = [["M 2", "next output"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
 
+[module.slider]
+value = "{audio.sink.volume}"
+text = "{value}%"
+step = 2
+command = "wpctl set-volume @DEFAULT_AUDIO_SINK@ {value}%"
+
 [[module.buttons]]
 items = [{ text = "Mixer", command = "pavucontrol" }]
 
