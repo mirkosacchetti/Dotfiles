@@ -2,7 +2,7 @@
 Type=Application
 Name=Dashboard
 Exec=/home/m/Code/Dotfiles/scripts/operator-workspace O1
-Icon=/home/m/Code/Dotfiles/applications/icons/operator.png
+Icon=/home/m/Code/Dotfiles/applications/icons/dashboard.png
 Terminal=false
 Categories=Development;
 Keywords=Lintel;Dashboard;
