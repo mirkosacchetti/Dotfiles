@@ -16,6 +16,8 @@ MAX_LINE = 512
 BARS = 5
 # The levels Vox gives of speech, in decibels: a flat bar up to the first, a full one from the second.
 SOFT, LOUD = -30, -6
+# What Vox does, as the square beside the bars says it. The states: docs/call.md of lintel-vox.
+SIGNS = {"idle": "", "working": "working", "dropped": "warning", "failed": "needs-you"}
 
 
 def now():
@@ -23,9 +25,11 @@ def now():
 
 
 def fields(pairs):
-    if len(pairs) != 2 or {key for key, _ in pairs} != {"connected", "level"}:
+    data = dict(pairs)
+    # A Vox older than the states gives none.
+    if len(pairs) != len(data) or data.keys() | {"state"} != {"connected", "level", "state"}:
         raise ValueError
-    return dict(pairs)
+    return {"state": "idle", **data}
 
 
 def snapshot(line):
@@ -39,8 +43,10 @@ def snapshot(line):
         raise ValueError
     if not data["connected"] and level != 0:
         raise ValueError
+    if type(data["state"]) is not str or data["state"] not in SIGNS:
+        raise ValueError
     # Validate exact tokens before rounding, so that subnormal speech stays above zero.
-    return data["connected"], float(max(level, Decimal("0.001"))) if level else 0
+    return data["connected"], float(max(level, Decimal("0.001"))) if level else 0, SIGNS[data["state"]]
 
 
 def height(level):
@@ -55,15 +61,17 @@ class Meter:
         self.level = self.peak = 0
         self.levels = [0] * BARS
         self.draw_at = 0
+        self.sign = ""
 
     def show(self, state):
-        if (state, self.levels) != self.last:
-            frame = json.dumps({"state": state, "levels": self.levels})
+        if (state, self.levels, self.sign) != self.last:
+            frame = json.dumps({"state": state, "levels": self.levels, "sign": self.sign})
             self.last = None  # TERM during the write must not suppress the final down.
             os.write(1, (frame + "\n").encode("utf-8"))
-            self.last = state, self.levels
+            self.last = state, self.levels, self.sign
 
-    def flat(self, state):
+    def flat(self, state, sign=""):
+        self.sign = sign
         self.level = self.peak = self.draw_at = 0
         self.levels = [0] * BARS
         self.show(state)
@@ -71,10 +79,13 @@ class Meter:
     def moves(self):
         return bool(self.level or self.peak or any(self.levels))
 
-    def sample(self, connected, level):
+    def sample(self, connected, level, sign=""):
         if not connected:
-            self.flat("idle")
+            self.flat("idle", sign)
             return
+        if sign != self.sign:
+            self.sign = sign
+            self.show("live")
         self.level = level
         self.peak = max(self.peak, level)
         if not self.moves():
@@ -118,11 +129,11 @@ def follow(child, timer, meter):
             for line in lines:
                 if len(line) > MAX_LINE:
                     return
-                connected, level = snapshot(line)
+                connected, level, sign = snapshot(line)
                 if now() >= deadline:
                     return
                 deadline = at + TIMEOUT
-                meter.sample(connected, level)
+                meter.sample(connected, level, sign)
         at = now()
         if at >= deadline:
             return
@@ -153,7 +164,7 @@ def main():
         stopping = True
 
     meter = Meter()
-    meter.flat("down")
+    meter.flat("down", "failed")
     timer = os.timerfd_create(CLOCK, flags=os.TFD_CLOEXEC)
     try:
         # A TERM during Popen must wait until we can reap the follower.
@@ -169,7 +180,7 @@ def main():
         finally:
             try:
                 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-                meter.flat("down")
+                meter.flat("down", "failed")
             finally:
                 stop(child)
     finally:

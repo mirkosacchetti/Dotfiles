@@ -36,7 +36,7 @@ class Bars(unittest.TestCase):
         for _ in range(3):
             self.meter.sample(True, 0)
             self.tick()
-        self.assertEqual(self.shown, [{"state": "live", "levels": [0] * 5}])
+        self.assertEqual(self.shown, [{"state": "live", "levels": [0] * 5, "sign": ""}])
 
     def test_each_bar_is_the_loudest_of_its_moment_and_moves_left(self):
         for loud in (1, 0.2, 0.1):
@@ -72,10 +72,44 @@ class Bars(unittest.TestCase):
         self.meter.sample(True, 1)
         self.tick(3)
         self.meter.sample(False, 0)
-        self.assertEqual(self.shown[-1], {"state": "idle", "levels": [0] * 5})
+        self.assertEqual(self.shown[-1], {"state": "idle", "levels": [0] * 5, "sign": ""})
 
     def test_the_softest_speech_is_not_silence(self):
         self.assertEqual((vox_meter.height(0), vox_meter.height(0.001)), (0, 1))
+
+    def test_a_sign_shows_at_once_and_leaves_the_bars(self):
+        self.meter.sample(True, 1, "working")
+        self.tick(2)
+        self.meter.sample(True, 1, "warning")
+        self.assertEqual(self.shown[-1], {"state": "live", "levels": [0, 0, 0, 100, 100], "sign": "warning"})
+        self.meter.sample(False, 0, "needs-you")
+        self.assertEqual(self.shown[-1], {"state": "idle", "levels": [0] * 5, "sign": "needs-you"})
+        self.meter.sample(True, 0)
+        self.assertEqual(self.shown[-1], {"state": "live", "levels": [0] * 5, "sign": ""})
+
+
+class Lines(unittest.TestCase):
+    def test_vox_with_and_without_states(self):
+        for line, want in {
+            b'{"connected":false,"level":0}': (False, 0, ""),
+            b'{"connected":true,"level":0.5}': (True, 0.5, ""),
+            b'{"connected":true,"level":0,"state":"idle"}': (True, 0, ""),
+            b'{"connected":true,"level":0,"state":"working"}': (True, 0, "working"),
+            b'{"connected":true,"level":0,"state":"dropped"}': (True, 0, "warning"),
+            b'{"connected":false,"level":0,"state":"failed"}': (False, 0, "needs-you"),
+        }.items():
+            self.assertEqual(vox_meter.snapshot(line), want)
+
+    def test_any_other_line_is_refused(self):
+        for line in (
+            b'{"connected":true,"level":0,"state":"asleep"}',
+            b'{"connected":true,"level":0,"state":1}',
+            b'{"connected":true,"level":0,"text":"x"}',
+            b'{"connected":true,"state":"idle"}',
+            b'{"connected":true,"level":0,"level":0}',
+        ):
+            with self.assertRaises(ValueError, msg=line):
+                vox_meter.snapshot(line)
 
 
 if __name__ == "__main__":
