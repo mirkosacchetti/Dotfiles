@@ -1,0 +1,8 @@
+# Needs the screen, so nothing enables it: systemctl --user start lintel-dashboard-window
+[Unit]
+Description=The window of the dashboard
+Wants=operator-desktop.service
+After=operator-desktop.service
+
+[Service]
+ExecStart=%h/.local/bin/lintel-dashboard

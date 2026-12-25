@@ -3,4 +3,4 @@
 # starts again; nothing enables the dashboard's window because it needs the screen.
 pgrep -f 'lintel-vox-go (operator|tutor)-v[0-9]|operator (call|live)' >/dev/null ||
     systemctl --user restart operator.service
-systemctl --user start operator-o1-window.service
+systemctl --user start lintel-dashboard-window.service

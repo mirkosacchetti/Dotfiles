@@ -15,14 +15,14 @@ swaymsg -q "workspace --no-auto-back-and-forth $workspace"
 [[ $workspace == O1 ]] || exit 0
 
 dashboard() {
-    swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.OperatorO1")] | length > 0' >/dev/null
+    swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.Dashboard")] | length > 0' >/dev/null
 }
 open_page() {
-    [[ -z $page ]] || setsid -f ~/.local/lib/lintel/dashboard/app/operator-o1 "lintel-o1://desktop/#/$page" >/dev/null 2>&1 9>&-
+    [[ -z $page ]] || setsid -f ~/.local/bin/lintel-dashboard "$page" >/dev/null 2>&1 9>&-
     exit 0
 }
 dashboard && open_page
-systemctl --user start operator-o1-window.service 9>&-
+systemctl --user start lintel-dashboard-window.service 9>&-
 for ((i=0; i<50; i++)); do
     dashboard && open_page
     sleep 0.1

@@ -1,8 +1,0 @@
-# Needs the screen, so nothing enables it: systemctl --user start operator-o1-window
-[Unit]
-Description=The window of the Operator's dashboard
-Wants=operator-desktop.service
-After=operator-desktop.service
-
-[Service]
-ExecStart=%h/.local/lib/lintel/current/app/operator-o1
