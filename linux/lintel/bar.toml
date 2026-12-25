@@ -453,10 +453,10 @@ title = "{text}"
 detail = "{who}"
 aside = "{since}"
 
-# at the far right: moving dots fill the box of a computer from the left by the
-# tasks that run there, a fifth for each, yellow when 5 or more fill it; what
-# Works did not start counts as one; crossed, it is off; short upright lines, it
-# does not answer
+# at the far right: moving dots fill the field beside the name of a computer from
+# the left by the tasks that run there, a fifth for each, yellow when 5 or more
+# fill it; what Works did not start counts as one; crossed, it is off; short
+# upright lines, it does not answer
 [[module]]
 name = "computers"
 screen = "second"
