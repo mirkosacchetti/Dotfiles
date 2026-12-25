@@ -3,4 +3,4 @@ Description=Tell when xQc starts a stream on Kick
 
 [Service]
 Type=oneshot
-ExecStart=%h/Code/Dotfiles/scripts/kick-live xqc
+ExecStart=%h/.local/bin/kick-live xqc

@@ -8,9 +8,14 @@ answer=$(curl -fsS -m 20 -A "live-check/1.0" "${KICK_API:-https://kick.com/api/v
 IFS=$'\t' read -r id title < <(jq -r '.data // empty | [.id, (.session_title // "" | gsub("\\s+"; " ") | @html)] | @tsv' <<<"$answer") || exit 0
 [[ -n ${id:-} && $id != "$(cat "$state" 2>/dev/null)" ]] || exit 0
 
-# A unit of its own waits for the press, also later from the history.
-systemd-run --user --quiet --collect --expand-environment=no --unit "kick-live-$channel-$id" \
-    bash -c 'pressed=$(notify-send -a Kick --hint=string:x-lintel-voice:"$1 is live on Kick." --action=default=Open --action=go="Open Kick" -- "$1 is live on Kick" "$2")
-        [[ -z $pressed ]] || exec systemd-run --user --quiet --collect brave "https://kick.com/$1"' kick-live "$channel" "$title"
+if command -v omarchy-notification-send >/dev/null; then
+    # A title that begins with a dash would be read as an option.
+    omarchy-notification-send --app-name Kick -u normal "$channel is live on Kick" "${title/#-/ -}" --action "Open Kick" omarchy-launch-browser "https://kick.com/$channel"
+else
+    # A unit of its own waits for the press, also later from the history.
+    systemd-run --user --quiet --collect --expand-environment=no --unit "kick-live-$channel-$id" \
+        bash -c 'pressed=$(notify-send -a Kick --hint=string:x-lintel-voice:"$1 is live on Kick." --action=default=Open --action=go="Open Kick" -- "$1 is live on Kick" "$2")
+            [[ -z $pressed ]] || exec systemd-run --user --quiet --collect brave "https://kick.com/$1"' kick-live "$channel" "$title"
+fi
 mkdir -p "${state%/*}"
 echo "$id" >"$state"
