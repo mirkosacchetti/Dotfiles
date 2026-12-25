@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # operator-projects: gives the Operator's dashboard each project that lintel serves here and it does not know yet, and restarts its reader.
 # operator-projects.path runs it when lintel opens or closes a socket. A project that stops being served stays in the dashboard
-# until its folder is gone: one missing folder kept the reader from starting, so the reader runs this too before it starts, with the file named. Benchmarks (bench-*) are never the Creator's projects.
+# until its folder is gone: one missing folder kept the reader from starting, so the reader runs this too before it starts, with the file named. Benchmarks and test teams (bench-*, alarm-N) are never the Creator's projects.
 set -euo pipefail
 config=${1:-$HOME/.config/operator-o1/config-sessions.json}
 sockets=${XDG_RUNTIME_DIR:?}/lintel
 exec 9<"$(dirname "$config")"
 flock 9
+test='^(bench-|alarm-[0-9])'
 new='[]'
 while read -r line; do
   name=$(sed -n 's/.* --name \([^ ]*\).*/\1/p' <<<"$line")
   root=$(sed -n 's/.* --dir \([^ ]*\).*/\1/p' <<<"$line")
-  [[ -n $name && $name != bench-* && -d $root && -S $sockets/$name.sock ]] || continue
+  [[ -n $name && ! $name =~ $test && -d $root && -S $sockets/$name.sock ]] || continue
   new=$(jq -c --arg n "$name" --arg r "$(realpath "$root")" --arg s "$sockets/$name.sock" \
     '. + [{id: $n, name: $n, root: $r, rootRevision: "r1", source: "lintel-observe-v1", socket: $s}]' <<<"$new")
 done < <(systemctl --user show 'lintel-*.service' --state=active -p ExecStart --value | sed 's/ ; .*argv\[\]=/ /; s/ ;.*//')
 gone='[]'
 while IFS=$'\t' read -r id root; do
-  [[ $id != bench-* && -d $root ]] || gone=$(jq -c --arg i "$id" '. + [$i]' <<<"$gone")
+  [[ ! $id =~ $test && -d $root ]] || gone=$(jq -c --arg i "$id" '. + [$i]' <<<"$gone")
 done < <(jq -r '.projects[] | [.id, .root] | @tsv' "$config")
 next=$(jq --argjson new "$new" --argjson gone "$gone" '.projects |= map(select(.id as $i | $gone | index($i) | not)) | (.projects | map(.id)) as $known | .projects += ($new | map(select(.id as $i | $known | index($i) | not)))' "$config")
 added=$(jq -r --slurpfile old "$config" '[.projects[].id] - [$old[0].projects[].id] | join(" ")' <<<"$next")
