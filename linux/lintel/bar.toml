@@ -203,10 +203,19 @@ kind = "listen"
 command = "lintel-agents follow"
 initial = '{"asks": 0}'
 
+# what waits for the Creator, the Operator's jobs and the teams at work, from
+# their databases, by inotify
+[[source]]
+name = "operator"
+kind = "listen"
+initial = '{"waits":{"count":0},"jobs":{"count":0},"teams":{"count":0}}'
+command = """python3 -IB "$S/operator-now.py"; echo '{"waits":{"count":0},"jobs":{"count":0},"teams":{"count":0}}'"""
+
 # ---- modules: left -----------------------------------------------------
 
 [[module]]
 name = "scratchpad"
+screen = "main"
 title = "Scratchpad"
 text = "{scratchpad.text}"
 info = "{scratchpad.info}"
@@ -233,12 +242,14 @@ item_click = "swaymsg 'workspace \"{name}\"'"
 
 [[module]]
 name = "mode"
+screen = "main"
 kind = "label"
 text = "{sway.mode}"
 hide_when = "default"
 
 [[module]]
 name = "pomodoro"
+screen = "main"
 kind = "label"
 text = "{pomodoro.text}"
 hide_when = "󰔛"
@@ -247,6 +258,7 @@ right = "lintel-bar pomodoro toggle"
 
 [[module]]
 name = "stopwatch"
+screen = "main"
 title = "Cronometro"
 text = "{stopwatch.text}"
 info = "{stopwatch.info}"
@@ -270,6 +282,7 @@ aside = "{timestamp}"
 
 [[module]]
 name = "countdown"
+screen = "main"
 kind = "list"
 items = "countdown.items"
 item_text = "󰔟 {text} {label}"
@@ -280,6 +293,7 @@ item_right = "lintel-bar countdown stop {label|sh}"
 # middle click the secondary action, the wheel scrolls
 [[module]]
 name = "tray"
+screen = "main"
 kind = "tray"
 icon_size = 16
 
@@ -301,6 +315,7 @@ command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","levels":[]}'"
 
 [[module]]
 name = "mpris"
+screen = "main"
 title = "Player"
 markup = true
 text = "{mpris.text}"
@@ -320,6 +335,7 @@ items = [{ text = "Next track", command = "playerctl next" }]
 
 [[module]]
 name = "title"
+screen = "main"
 title = "{scratchpad.class|if:Scratchpad|or:Window}"
 side = "center"
 # only on the bar of the output that has the focus
@@ -343,12 +359,75 @@ items = [{ text = "Close the window", command = "swaymsg kill" }]
 
 [[module]]
 name = "recording"
+screen = "main"
 side = "right"
 title = "Recording"
 text = "{recording}"
 info = "wf-recorder is running"
 right = "$S/record-toggle.sh"
 hints = [["R 3", "stop"]]
+
+# the Operator's own, on the second screen, where O1 to O10 are; each is away
+# at zero. `screen = "main"` above and below keeps the rest off that bar
+[[module]]
+name = "waits"
+screen = "second"
+side = "right"
+title = "Waiting for you"
+text = "󰋗 {operator.waits.count}"
+hide_when = "󰋗 0"
+value = "{operator.waits.count}"
+right = "$S/operator-workspace O1"
+
+[[module.buttons]]
+items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1" }]
+
+[[module.rows]]
+items = "operator.waits.rows"
+title = "{title}"
+detail = "{project}"
+aside = "{n}"
+
+[[module.rows]]
+label = "{operator.waits.try} to try, the newest"
+items = "operator.waits.newest"
+title = "{title}"
+detail = "{project}"
+aside = "{n}"
+
+[[module]]
+name = "jobs"
+screen = "second"
+side = "right"
+title = "Jobs of the Operator"
+text = "󰒓 {operator.jobs.count}"
+hide_when = "󰒓 0"
+value = "{operator.jobs.count}"
+
+[module.rows]
+items = "operator.jobs.rows"
+title = "{text}"
+detail = "{project}"
+aside = "{since}"
+
+[[module]]
+name = "teams"
+screen = "second"
+side = "right"
+title = "Teams at work"
+text = "󰡉 {operator.teams.count}"
+hide_when = "󰡉 0"
+value = "{operator.teams.count}"
+right = "$S/operator-workspace O1 projects"
+
+[[module.buttons]]
+items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 projects" }]
+
+[module.rows]
+items = "operator.teams.rows"
+title = "{title}"
+detail = "{project}, {seat}"
+aside = "{since}"
 
 # the Operator call: five thin bars, the level of the voice in a call and flat
 # without one; three labels, one shown at a time by vox.state, in the same
@@ -381,6 +460,7 @@ bars = "vox.levels"
 
 [[module]]
 name = "mic"
+screen = "main"
 side = "right"
 title = "Audio input"
 text = "{audio.source.text}"
@@ -397,6 +477,7 @@ items = [{ text = "Mixer", command = "pavucontrol -t 4" }]
 
 [[module]]
 name = "volume"
+screen = "main"
 side = "right"
 title = "Audio output"
 text = "{audio.sink.text}"
@@ -425,6 +506,7 @@ items = [{ text = "Mixer", command = "pavucontrol" }]
 # no colour by the agents' state: that is lintel's tray item's
 [[module]]
 name = "providers"
+screen = "main"
 side = "right"
 title = "AI Providers Meter"
 text = "󰚩"
@@ -450,6 +532,7 @@ class = "{class}"
 # waits, crossed: the last one failed
 [[module]]
 name = "works"
+screen = "main"
 side = "right"
 title = "Works"
 text = "{works.icon}"
@@ -460,6 +543,7 @@ items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 w
 
 [[module]]
 name = "display"
+screen = "main"
 side = "right"
 title = "Display"
 text = "{display.text}"
@@ -474,6 +558,7 @@ items = [{ text = "Switch input", command = "$S/monitor-input.sh" }]
 
 [[module]]
 name = "brightness"
+screen = "main"
 side = "right"
 title = "Brightness"
 text = "{brightness.text}"
@@ -486,6 +571,7 @@ hints = [["M 2", "next screen"], ["R 3", "reset 40%"], ["⇅ 4/5", "level"]]
 
 [[module]]
 name = "bluetooth"
+screen = "main"
 side = "right"
 title = "Bluetooth"
 text = "{bluetooth.text}"
@@ -496,6 +582,7 @@ hints = [["M 2", "next device"], ["R 3", "manager"]]
 
 [[module]]
 name = "network"
+screen = "main"
 side = "right"
 title = "Network"
 text = "{network.text}"
@@ -505,6 +592,7 @@ hints = [["R 3", "impala"]]
 
 [[module]]
 name = "battery"
+screen = "main"
 side = "right"
 title = "Battery"
 text = "{battery.text}"
@@ -517,6 +605,7 @@ class = "{battery.class}"
 # name returns to today, q or Escape closes
 [[module]]
 name = "clock"
+screen = "main"
 kind = "calendar"
 side = "right"
 title = "Calendar"
@@ -530,6 +619,7 @@ event_click = "mailer event open {id}"
 
 [[module]]
 name = "controls"
+screen = "main"
 side = "right"
 title = "Control System"
 text = ""
