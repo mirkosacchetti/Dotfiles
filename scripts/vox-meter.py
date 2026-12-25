@@ -159,7 +159,7 @@ def main():
         # A TERM during Popen must wait until we can reap the follower.
         signal.signal(signal.SIGTERM, defer_stop)
         child = subprocess.Popen(
-            ["lintel-vox", "follow"],
+            ["lintel-vox-live", "follow"],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         )
         try:
