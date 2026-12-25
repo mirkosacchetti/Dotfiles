@@ -429,6 +429,43 @@ title = "{title}"
 detail = "{project}, {seat}"
 aside = "{since}"
 
+# the work of the moment and the computers at work, in the center of the
+# second screen: with several works the next comes every 10 s. The boxes say
+# how much of the processors Works takes there
+[[module]]
+name = "moment"
+screen = "second"
+side = "center"
+title = "At work now"
+text = "{operator.moment.line}"
+min_chars = 72
+max_chars = 72
+value = "{operator.moment.count}"
+right = "$S/operator-workspace O1"
+
+[[module.buttons]]
+items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1" }]
+
+[module.rows]
+items = "operator.moment.rows"
+title = "{text}"
+detail = "{who}"
+aside = "{since}"
+
+[[module]]
+name = "computers"
+screen = "second"
+side = "center"
+title = "Works"
+text = "{works.icon}"
+gauges = "works.machines"
+value = "{works.value}"
+right = "$S/operator-workspace O1 works"
+hints = [["Boxes", "what Works takes there, not the load of the whole machine"]]
+
+[[module.buttons]]
+items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 works" }]
+
 # the Operator call: five thin bars, the level of the voice in a call and flat
 # without one; three labels, one shown at a time by vox.state, in the same
 # place. Grey: no call, in ink: a call, with a crossed tile: no Vox. A muted

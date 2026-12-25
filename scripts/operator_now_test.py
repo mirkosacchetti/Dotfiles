@@ -150,6 +150,96 @@ class Now(unittest.TestCase):
         db.execute("ALTER TABLE tasks RENAME TO gone")
         self.assertEqual(self.lines(1), [])
 
+    def write(self, job, *said, end="\n", **more):
+        """What a job wrote, and its tools, as one line of its file."""
+        content = [{"type": "text", "text": text} for text in said] or [{"type": "tool_use", "input": {"text": "no"}}]
+        with open(self.data / "lintel-operator/jobs" / f"job-{job}", "a") as file:
+            file.write(json.dumps({"type": "assistant", "message": {"content": content}, **more}, separators=(",", ":")) + end)
+
+    def working(self, *jobs):
+        (self.data / "lintel-operator/jobs").mkdir()
+        db = self.operator()
+        for n, clock in jobs:
+            db.execute("INSERT INTO jobs VALUES (?, 'door', '', ?, 'running', ?)", (n, f"Job {n}\nall of it", ms(clock)))
+        return db
+
+    def test_the_moment_is_the_last_sentence_of_a_job_or_its_first_line(self):
+        db = self.working((1, "09:05"), (2, "09:01"))
+        self.write(1, "I look at it. Then I paint.", "- The **door** is `red` now. It dries, e.g. in the sun.\n\n```\n")
+        self.write(1)
+        moment = self.start()["moment"]
+        self.assertEqual(moment["count"], 2)
+        self.assertEqual(moment["rows"], [
+            {"who": "door", "project": "door", "text": "It dries, e.g. in the sun.", "since": "09:05"},
+            {"who": "door", "project": "door", "text": "Job 2", "since": "09:01"}])
+        self.assertEqual(moment["line"], "door  09:05  It dries, e.g. in the sun.")
+        db.execute("UPDATE jobs SET state = 'done'")
+        self.assertEqual(self.next()["moment"], {"count": 0, "line": "", "rows": []})
+
+    def test_only_what_a_job_wrote_itself_and_to_its_end_is_said_and_a_burst_is_one_line(self):
+        self.working((1, "09:05"))
+        self.write(1, "One.")
+        self.start()
+        self.write(1, "Of a helper.", parent_tool_use_id="x")
+        self.write(1)
+        self.assertEqual(self.lines(2.5), [])
+        for text in ("Two.", "Three.", "Four."):
+            self.write(1, text)
+            time.sleep(0.2)
+        self.write(1, "Half.", end="")
+        self.assertEqual([line["moment"]["rows"][0]["text"] for line in self.lines(2.5)], ["Four."])
+        with open(self.data / "lintel-operator/jobs/job-1", "a") as file:
+            file.write("\n")
+        self.assertEqual(self.next()["moment"]["rows"][0]["text"], "Half.")
+
+    def test_the_end_of_a_large_file_is_enough_and_one_begun_anew_is_read_again(self):
+        self.working((1, "09:05"))
+        self.write(1, "Early.")
+        self.write(1, junk="x" * 3_000_000)
+        self.write(1, "Late.")
+        self.assertEqual(self.start()["moment"]["rows"][0]["text"], "Late.")
+        (self.data / "lintel-operator/jobs/job-1").write_text("")
+        self.write(1, "Anew.")
+        self.assertEqual(self.next()["moment"]["rows"][0]["text"], "Anew.")
+
+    def test_a_turn_of_a_team_stands_among_the_jobs_the_newest_first(self):
+        self.working((1, "09:05"))
+        db = self.project("keys")
+        db.execute("INSERT INTO turns VALUES (1, 7, 1, ?, ?)", (ms("09:10"), RUNNING))
+        moment = self.start()["moment"]
+        self.assertEqual([row["who"] for row in moment["rows"]], ["keys, painter", "door"])
+        self.assertEqual(moment["line"], "keys  09:10  painter: Paint the door")
+
+    def test_two_moments_follow_each_other_every_ten_seconds_and_one_stands_still(self):
+        db = self.working((1, "09:05"), (2, "09:01"))
+        self.assertIn("Job 1", self.start()["moment"]["line"])
+        self.assertEqual(self.lines(8), [])
+        self.assertEqual([line["moment"]["line"] for line in self.lines(4)], ["door  09:01  Job 2"])
+        db.execute("UPDATE jobs SET state = 'done' WHERE n = 2")
+        self.assertIn("Job 1", self.next()["moment"]["line"])
+        self.assertEqual(self.lines(11), [])
+
+    def test_a_project_with_the_name_of_the_operators_database_is_a_team(self):
+        own = self.operator()
+        db = self.project("conversation")
+        db.execute("INSERT INTO turns VALUES (1, 7, 1, ?, ?)", (ms("09:05"), RUNNING))
+        self.assertEqual(self.start()["teams"]["rows"][0]["project"], "conversation")
+        own.execute("INSERT INTO needs VALUES (1, 'do', 'door', 'Knock', 1, 'open')")
+        said = self.next()
+        self.assertEqual((said["waits"]["count"], said["teams"]["count"]), (1, 1))
+        db.execute("INSERT INTO turns VALUES (2, 8, 2, ?, ?)", (ms("09:10"), RUNNING))
+        self.assertEqual(len(self.next()["teams"]["rows"]), 2)
+
+    def test_without_the_operators_database_nothing_waits_until_there_is_one_again(self):
+        self.operator().execute("INSERT INTO needs VALUES (1, 'do', 'door', 'Knock', 1, 'open')")
+        self.assertEqual(self.start()["waits"]["count"], 1)
+        self.opened.pop().close()
+        for path in (self.data / "lintel-operator").glob("conversation.db*"):
+            path.unlink()
+        self.assertEqual(self.next()["waits"]["count"], 0)
+        self.operator().execute("INSERT INTO needs VALUES (2, 'do', 'door', 'Knock', 1, 'open')")
+        self.assertEqual(self.next()["waits"]["count"], 1)
+
     def test_it_ends_with_the_one_who_reads_and_writes_in_no_database(self):
         db = self.operator()
         before = (self.data / "lintel-operator/conversation.db").read_bytes()
