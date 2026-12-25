@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# operator-workspace O1..O10 [PAGE]: goes to that workspace on the screen where it lives (operator-output).
-# O1 opens the dashboard when none is there, at PAGE (such as works) when one is named.
+# operator-workspace O1..O10 [PAGE...]: goes to that workspace on the screen where it lives (operator-output).
+# O1 opens the dashboard when none is there, at PAGE (such as works, or rounds vi) when one is named.
 set -euo pipefail
 
 [[ ${1:-} =~ ^O([1-9]|10)$ ]] || exit 2
-page=${2:-}
-[[ $page =~ ^[a-z]*$ ]] || exit 2
+page=("${@:2}")
+[[ ${page[*]-} =~ ^([A-Za-z0-9_]+[A-Za-z0-9_\ -]*)?$ ]] || exit 2
 workspace=$1
 
 exec 9>"$XDG_RUNTIME_DIR/operator-workspace.lock"
@@ -18,7 +18,7 @@ dashboard() {
     swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.Dashboard")] | length > 0' >/dev/null
 }
 open_page() {
-    [[ -z $page ]] || setsid -f ~/.local/bin/lintel-dashboard "$page" >/dev/null 2>&1 9>&-
+    ((${#page[@]} == 0)) || setsid -f ~/.local/bin/lintel-dashboard "${page[@]}" >/dev/null 2>&1 9>&-
     exit 0
 }
 dashboard && open_page
