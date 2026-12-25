@@ -5,7 +5,8 @@ exec 9> "$XDG_RUNTIME_DIR/operator-chat.lock"; flock 9
 window() { swaymsg -t get_tree | jq -r 'first(.. | objects | select(.app_id? == "org.lintel.ChatOperator") | "\(.id) \(.scratchpad_state)") // empty'; }
 read -r id state < <(window)
 if [[ -z $id ]]; then
-    systemd-run --user --quiet --collect "$HOME/.local/bin/lintel-dashboard" operator 9>&-
+    # process: the dashboard it starts from a link outlives the chat
+    systemd-run --user --quiet --collect -p KillMode=process "$HOME/.local/bin/lintel-dashboard" operator 9>&-
     for _ in {1..50}; do sleep 0.1; read -r id state < <(window) && break; done
 fi
 if [[ $state == none ]]; then swaymsg -q "[con_id=$id] focus"
