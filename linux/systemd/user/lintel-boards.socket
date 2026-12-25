@@ -1,0 +1,9 @@
+[Unit]
+Description=Lintelboards, the way in
+
+[Socket]
+ListenStream=%t/lintel-boards.sock
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target
