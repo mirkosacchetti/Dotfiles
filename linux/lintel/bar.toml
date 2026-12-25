@@ -299,6 +299,7 @@ icon_size = 16
 
 [[module]]
 name = "notifications"
+screen = "main"
 kind = "notifications"
 side = "left"
 title = "Notifications"
@@ -429,17 +430,17 @@ title = "{title}"
 detail = "{project}, {seat}"
 aside = "{since}"
 
-# the work of the moment and the computers at work, in the center of the
-# second screen: with several works the next comes every 10 s. The boxes say
-# how much of the processors Works takes there
+# the works of the moment, one after the other, run through all that is free
+# between the sides of the second screen; with motion = false they stand and
+# the next comes every 10 s
 [[module]]
 name = "moment"
 screen = "second"
+kind = "strip"
 side = "center"
 title = "At work now"
-text = "{operator.moment.line}"
-min_chars = 72
-max_chars = 72
+items = "operator.moment.rows"
+item_text = "{project}  {since}  {line}"
 value = "{operator.moment.count}"
 right = "$S/operator-workspace O1"
 
@@ -452,16 +453,17 @@ title = "{text}"
 detail = "{who}"
 aside = "{since}"
 
+# at the far right: dots rise in the box of a computer that is at work, also
+# with what Works did not start; crossed, it is off or does not answer
 [[module]]
 name = "computers"
 screen = "second"
-side = "center"
+side = "right"
 title = "Works"
 text = "{works.icon}"
 gauges = "works.machines"
 value = "{works.value}"
 right = "$S/operator-workspace O1 works"
-hints = [["Boxes", "what Works takes there, not the load of the whole machine"]]
 
 [[module.buttons]]
 items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 works" }]
@@ -472,6 +474,7 @@ items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 w
 # microphone shows in its own module
 [[module]]
 name = "vox-start"
+screen = "main"
 kind = "label"
 side = "right"
 text = "{vox.state|only:idle}"
@@ -481,6 +484,7 @@ click = "systemctl --user start vox-live.service"
 
 [[module]]
 name = "vox-end"
+screen = "main"
 kind = "label"
 side = "right"
 text = "{vox.state|only:live}"
@@ -489,6 +493,7 @@ click = "lintel-vox hang-up"
 
 [[module]]
 name = "vox-down"
+screen = "main"
 kind = "label"
 side = "right"
 text = "{vox.state|only:down}"

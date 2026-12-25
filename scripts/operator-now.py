@@ -21,7 +21,6 @@ PROJECTS = DATA / "lintel"
 SERVED = Path(os.environ["XDG_RUNTIME_DIR"]) / "lintel"
 FOLDERS = OPERATOR.parent, JOBS, PROJECTS, SERVED
 GATHER, GATHER_WRITTEN = 0.3, 1.5
-STEP = 10
 WORDS, SENTENCE = 80, 240
 TAIL = 1 << 20  # read of a file that a job had begun before
 MODIFY, MOVED_FROM, MOVED_TO, CREATE, DELETE = 0x2, 0x40, 0x80, 0x100, 0x200
@@ -130,7 +129,6 @@ class Now:
         self.teams = {}
         self.stale = set()
         self.said = None
-        self.order, self.at, self.next = [], 0, 0
 
     def nothing(self):
         self.waits, self.jobs = {"count": 0, "rows": [], "try": 0, "newest": []}, []
@@ -167,42 +165,21 @@ class Now:
         for written in self.written.values():
             written.read_on()
 
-    def moments(self):
-        """The running jobs and turns, each with its key, the newest first."""
+    def moment(self):
+        """The running jobs and turns, the newest first. `line` is the text where nothing else says whose turn it is."""
         jobs = [
-            (job["began"], ("", job["n"]), {
-                "who": job["project"], "project": job["project"], "text": self.written[job["n"]].said or job["text"],
-            }, "")
+            (job["began"], ("", job["n"]), {"who": job["project"], "project": job["project"]}, "", self.written[job["n"]].said or job["text"])
             for job in self.jobs
         ]
         turns = [
-            (turn["started"], (name, turn["task"], turn["seat"]), {
-                "who": f"{name}, {turn['seat']}", "project": name, "text": turn["title"],
-            }, f"{turn['seat']}: ")
+            (turn["started"], (name, turn["task"], turn["seat"]), {"who": f"{name}, {turn['seat']}", "project": name},
+             f"{turn['seat']}: ", turn["title"])
             for name, turns in self.teams.items() for turn in turns
         ]
-        return [
-            (key, {**row, "since": since(began)}, before)
-            for began, key, row, before in sorted(jobs + turns, key=lambda moment: moment[:2], reverse=True)
-        ]
-
-    def moment(self):
-        """One of them at a time; a new one comes at once."""
-        moments = self.moments()
-        order = [key for key, _, _ in moments]
-        if order != self.order:
-            self.order, self.at, self.next = order, 0, time.monotonic() + STEP
-        elif len(order) > 1 and time.monotonic() >= self.next:
-            self.at, self.next = (self.at + 1) % len(order), time.monotonic() + STEP
-        line = ""
-        if moments:
-            _, row, before = moments[self.at]
-            line = f"{row['project']}  {row['since']}  {before}{row['text']}"
-        return {"count": len(moments), "line": line, "rows": [row for _, row, _ in moments]}
-
-    def rest(self):
-        """The milliseconds to the next step, None while there is nothing to step to."""
-        return max(0, (self.next - time.monotonic()) * 1000) if len(self.order) > 1 else None
+        moments = sorted(jobs + turns, key=lambda moment: moment[:2], reverse=True)
+        return {"count": len(moments), "rows": [
+            {**row, "text": text, "line": before + text, "since": since(began)} for began, _, row, before, text in moments
+        ]}
 
     def say(self):
         def shown(row, began, *keys):
@@ -276,19 +253,18 @@ def main():
     poll = select.poll()
     poll.register(watch.fd, select.POLLIN)
     poll.register(1, 0)
-    while 1 not in dict(poll.poll(now.rest())):
+    while 1 not in dict(poll.poll()):
         names, anew = watch.changes()
-        if names or anew:
-            time.sleep(GATHER if anew or any(folder != JOBS for folder, _ in names) else GATHER_WRITTEN)
-            more, again = watch.changes()
-            for folder, name in names | more:
-                now.touched(folder, name)
-            if anew or again:
-                watch.start()
-                now.everything()
-            now.read()
-        elif now.rest() != 0:
+        if not names and not anew:
             continue
+        time.sleep(GATHER if anew or any(folder != JOBS for folder, _ in names) else GATHER_WRITTEN)
+        more, again = watch.changes()
+        for folder, name in names | more:
+            now.touched(folder, name)
+        if anew or again:
+            watch.start()
+            now.everything()
+        now.read()
         now.say()
 
 
