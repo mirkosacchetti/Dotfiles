@@ -148,6 +148,8 @@ traceroute
 transmission-gtk
 tree
 ttf-dejavu
+ttf-ibm-plex
+ttf-ibmplex-mono-nerd
 ttf-roboto
 ttf-ubuntu-font-family
 typescript-language-server

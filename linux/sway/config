@@ -249,7 +249,7 @@ for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.de
 ###########  
 ### style
 ###########  
-font pango:JetBrainsMono Nerd Font, bold 10
+font pango:BlexMono Nerd Font, bold 10
 gaps inner 0
 gaps outer 0
 smart_gaps on

@@ -2,7 +2,7 @@
 ignore-empty-password
 daemonize
 indicator-radius=80
-font=JetBrainsMono Nerd Font
+font=BlexMono Nerd Font
 color=16242d
 inside-color=16242d
 inside-ver-color=16242d
