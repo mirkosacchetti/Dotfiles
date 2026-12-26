@@ -10,7 +10,7 @@ set $alt Mod1
 
 floating_modifier $mod normal
 tiling_drag disabled
-focus_follows_mouse no
+focus_follows_mouse yes
 set $menu /home/m/.local/bin/lintel-bar launch
 set $term alacritty
 set $browser chromium
