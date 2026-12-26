@@ -13,7 +13,7 @@ mine() {
 }
 windows() {
     tree | jq -r --arg t "$target" --arg n "$title" '.. | objects | select(.type? == "workspace" and (.name | test("^O([2-9]|10)$"))) | .name as $w
-        | .. | objects | select(.pid? and (.app_id? | IN("operator-chat", "org.lintel.ChatOperator") | not) and ($w == $t or (.id | tostring) == $t) and ((.name // "") | contains($n))) | "\($w) \(.id) \(.pid)"'
+        | .. | objects | select(.pid? and (.app_id? | IN("operator-chat", "org.lintel.Operator", "org.lintel.ChatOperator") | not) and ($w == $t or (.id | tostring) == $t) and ((.name // "") | contains($n))) | "\($w) \(.id) \(.pid)"'
 }
 
 closed=() workspace=
