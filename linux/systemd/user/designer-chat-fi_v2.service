@@ -4,7 +4,7 @@ After=lintel-fi_v2.service
 
 [Service]
 Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/lib/lintel/dashboard/lintel chat serve --name fi_v2 --agents %h/Code/Agents/teams/fi_v2 --dir %h/Code/Projects/fi_v2
+ExecStart=%h/.local/lib/lintel/dashboard/lintel chat serve --name fi_v2 --agents %h/Code/Agents/teams/Gemini-first --dir %h/Code/Projects/fi_v2
 Restart=on-failure
 RestartSec=5
 
