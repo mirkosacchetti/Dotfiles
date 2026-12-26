@@ -1,23 +1,63 @@
 #!/usr/bin/env bash
-# operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]: opens a window on that workspace without
-# switching to it or taking the focus, then sends one notification with a button that goes there: "NAME is ready in O3".
-# -v has an open call say WORDS, or that sentence.
+# The one way to open, show and close windows on the Operator's workspaces: the keyboard stays with the Creator.
+# operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]: opens a window there without switching to it, then sends
+#   one notification with a button that goes there: "NAME is ready in O3". -v has an open call say WORDS, or that sentence.
+# operator-show show O1..O10 [TITLE]: brings the workspace into view, in front the window whose title contains TITLE.
+# operator-show show O1..O10 NAME URL|COMMAND [ARG...]: the same, and opens it first unless this command opened it already.
+# operator-show close O2..O10|CON_ID [TITLE]: see operator-close.
 set -euo pipefail
+here=$(dirname "$(realpath "$0")")
 
+# view O1..O10 [CON_ID]: in one message, so no key goes astray, and without moving the pointer to the other screen.
+# Where the keyboard is on the screen that changes, as with one screen alone, it goes along: there is no way back to it.
+view() {
+    local target="workspace --no-auto-back-and-forth $1" back
+    "$here/operator-output" || true
+    back=$(swaymsg -rt get_tree | jq -r --arg s "$("$here/operator-output" -n)" --argjson w "$(swaymsg -rt get_workspaces)" '
+        ($w[] | select(.focused)) as $on | if $on.output == $s then empty
+        else first(.. | objects | select(.focused? == true and .pid?) | "; [con_id=\(.id)] focus")
+            // "; workspace --no-auto-back-and-forth \"\($on.name)\"" end')
+    swaymsg -q "mouse_warping none; $target${2:+; [con_id=$2] focus}$back; mouse_warping output"
+    "$here/operator-output" || true
+}
+show=
+case ${1:-} in
+close) shift; exec "$here/operator-close" "$@" ;;
+show) show=1; shift ;;
+esac
 voice=()
 if [[ ${1:-} == -v ]]; then
     voice=(-v); shift
     [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { voice+=("${1:- }"); shift || true; }
 fi
-[[ ${1:-} =~ ^O([1-9]|10)$ ]] || { echo "usage: operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]" >&2; exit 2; }
+[[ ${1:-} =~ ^O([1-9]|10)$ ]] || { sed -n 's/^# \(operator-show [^:]*\):.*/\1/p' "$0" >&2; exit 2; }
 workspace=$1
+if [[ -n $show && $# -le 2 ]]; then
+    window=
+    if [[ -n ${2:-} ]]; then
+        window=$(swaymsg -rt get_tree | jq -r --arg w "$workspace" --arg n "$2" 'first(.. | objects | select(.type? == "workspace" and .name == $w)
+            | .. | objects | select(.pid? and ((.name // "") | contains($n))) | .id) // empty')
+        [[ -n $window ]] || { echo "no window with that title on $workspace" >&2; exit 1; }
+    fi
+    view "$workspace" "$window"
+    [[ $workspace != O1 ]] || swaymsg -rt get_tree | jq -e 'any(.. | objects; .app_id? == "org.lintel.Dashboard")' >/dev/null ||
+        systemctl --user start lintel-dashboard-window.service
+    exit 0
+fi
 name=${2:?a name} && shift 2
 [[ $# -gt 0 ]] || { echo "nothing to open" >&2; exit 2; }
+# Sway hides a mark that begins with an underscore.
+mark=_operator-$(printf '%s\0' "$@" | sha256sum | cut -c1-16)
+if [[ -n $show ]]; then
+    read -r on window < <(swaymsg -rt get_tree | jq -r --arg m "$mark" 'first(.. | objects | select(.type? == "workspace" and (.name | test("^O([1-9]|10)$")))
+        | .name as $w | .. | objects | select(.pid? and (.marks | index($m))) | "\($w) \(.id)") // empty') || true
+    [[ -z ${window:-} ]] || { view "$on" "$window"; exit 0; }
+fi
 # A profile of its own: the everyday browser would open the page in its own process, on its own workspace.
 profile=${XDG_CACHE_HOME:-$HOME/.cache}/operator-show/$workspace
 browser=
 if [[ $1 == http://* || $1 == https://* || $1 == file://* ]]; then
-    # A browser that already runs with this profile opens the window itself: the rules must name it too.
+    # A browser that already runs with this profile opens the window itself: the rule must name it too.
     browser=$(readlink "$profile/SingletonLock" || true)
     browser=${browser##*-}
     [[ -n $browser && -d /proc/$browser ]] || browser=
@@ -30,18 +70,21 @@ windows() {
 gate=$(mktemp -u "$XDG_RUNTIME_DIR/operator-show.XXXXXX")
 unit=operator-show-$(date +%s%N)
 before=$(windows)
-# It waits for its Sway rules before it becomes the program, with the same PID.
+# It waits for its Sway rule before it becomes the program, with the same PID.
 systemd-run --user --quiet --collect --unit "$unit" --working-directory "$PWD" \
     bash -c 'until [[ -e $0 ]]; do sleep 0.02; done; rm -f "$0"; exec "$@"' "$gate" "$@"
 pid=$(systemctl --user show "$unit" -p MainPID --value)
 for p in $pid $browser; do
-    swaymsg -q "assign [pid=$p] workspace $workspace; no_focus [pid=$p]"
+    swaymsg -q "assign [pid=$p] workspace $workspace"
 done
 touch "$gate"
 for ((i=0; i<150; i++)); do
-    if jq -e --argjson old "$before" '. - $old | length > 0' <<<"$(windows)" >/dev/null; then
-        "$(dirname "$(realpath "$0")")/operator-output" || true
-        "$(dirname "$(realpath "$0")")/operator-notify" "${voice[@]}" "$workspace" "$name is ready in $workspace"
+    window=$(jq -r --argjson old "$before" '. - $old | first // empty' <<<"$(windows)")
+    if [[ -n $window ]]; then
+        swaymsg -q "[con_id=$window] mark --add $mark"
+        [[ -z $show ]] || { view "$workspace" "$window"; exit 0; }
+        "$here/operator-output" || true
+        "$here/operator-notify" "${voice[@]}" "$workspace" "$name is ready in $workspace"
         exit 0
     fi
     sleep 0.1

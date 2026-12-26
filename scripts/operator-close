@@ -34,6 +34,4 @@ done
 shown=$(swaymsg -rt get_workspaces | jq -r --arg w "$workspace" '.[] | select(.name == $w and .visible) | .name')
 count=$(tree | jq --arg w "$workspace" '[.. | objects | select(.type? == "workspace" and .name == $w) | .. | objects | select(.pid?)] | length')
 [[ -n $shown && $count == 0 ]] || exit 0
-focus=$(tree | jq -r 'first(.. | objects | select(.focused? == true and .pid?) | .id) // empty')
-# In one message, so no key goes astray, and without moving the pointer to the other screen.
-swaymsg -q "mouse_warping none; workspace --no-auto-back-and-forth O1${focus:+; [con_id=$focus] focus}; mouse_warping output"
+exec "$(dirname "$(realpath "$0")")/operator-show" show O1

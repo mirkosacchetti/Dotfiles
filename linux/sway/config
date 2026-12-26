@@ -143,7 +143,8 @@ bindsym $mod+$alt+9 exec /home/m/Code/Dotfiles/scripts/operator-workspace O9
 bindsym $mod+$alt+0 exec /home/m/Code/Dotfiles/scripts/operator-workspace O10
 # assigned, not moved: a window that maps on another workspace never takes the focus
 assign [app_id="^org\.(operator\.|lintel\.Dashboard$)"] workspace O1
-no_focus [app_id="^org\.(operator\.|lintel\.Dashboard$)"]
+# Sway still focuses the first window of an empty workspace, when the keyboard is on that workspace
+no_focus [workspace="^O([1-9]|10)$"]
 for_window [app_id="^org\.operator\."] floating enable, resize set width 460 px height 320 px
 # navigate active workspaces
 bindsym $mod+Tab workspace back_and_forth
