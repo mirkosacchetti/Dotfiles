@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SomaFM Player
+Comment=Internet radio (opens in the scratchpad, started again it hides)
+Exec=/home/m/Code/Dotfiles/scripts/scratchpad-app chrome-ligjmebdammehehgjfjfdmibjjkgekfb-Default chromium --profile-directory=Default --app-id=ligjmebdammehehgjfjfdmibjjkgekfb
+Icon=chrome-ligjmebdammehehgjfjfdmibjjkgekfb-Default
+Terminal=false
+StartupWMClass=chrome-ligjmebdammehehgjfjfdmibjjkgekfb-Default
+SingleMainWindow=true
+Categories=AudioVideo;Audio;
+Keywords=Radio;Music;

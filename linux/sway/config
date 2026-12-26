@@ -157,7 +157,7 @@ bindsym $mod+q kill
 bindsym $mod+w focus mode_toggle
 bindsym $mod+e exec /home/m/Code/Dotfiles/scripts/float-toggle.sh
 bindsym $mod+r sticky toggle
-bindsym $mod+control+h move scratchpad
+bindsym $mod+control+h exec /home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh add
 bindsym $mod+h exec /home/m/Code/Dotfiles/scripts/scratchpad-ctl.sh toggle
 
 bindsym $mod+a split vertical
@@ -246,6 +246,8 @@ for_window [title="Picture[- ]in[- ][Pp]icture$" tiling] floating enable, border
 # still tiling, i.e. new: after a reload sway runs for_window again on the
 # next title change, which would pop the player up at every new song
 for_window [app_id="^(cmus|cards\.random\.Mascarpone|Bitwarden|org\.telegram\.desktop|coder|md\.obsidian\.Obsidian|operator-chat|org\.lintel\.ChatOperator)$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 88 ppt 88 ppt
+# the SomaFM player, a web app of Chromium (scripts/scratchpad-app), at the size of its column
+for_window [app_id="^chrome-ligjmebdammehehgjfjfdmibjjkgekfb-Default$" tiling] move scratchpad, scratchpad show, border pixel 1, resize set 900 px 88 ppt
 
 ###########  
 ### style

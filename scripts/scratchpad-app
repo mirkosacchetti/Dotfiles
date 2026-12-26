@@ -1,0 +1,26 @@
+#!/bin/bash
+# scratchpad-app APP_ID COMMAND [ARG...]: an app that lives in the scratchpad, for its launcher entry or a key: starts it
+# when it does not run, shows it, and hides it when it is shown on this workspace. It needs its app_id in sway's
+# for_window rule for the scratchpad; a size of its own goes in scratchpad-ctl.sh.
+app=$1; shift
+exec 9> "$XDG_RUNTIME_DIR/scratchpad-app.$app.lock"; flock -n 9 || exit 0
+ctl=$(dirname "$(realpath "$0")")/scratchpad-ctl.sh
+# twice: Chromium answers its first time as a floating window with a size of its own
+place() { "$ctl" show "$id" 9>&-; sleep 0.4; "$ctl" show "$id" 9>&-; }
+read -r id state shown < <(swaymsg -t get_tree | jq -r --arg a "$app" '
+    [.. | objects | select(.type? == "workspace")] as $all
+    | first($all[] | select(any(.. | objects; .focused?)) | .name) as $here
+    | first($all[] | .name as $w | .. | objects | select(.app_id? == $a) | "\(.id) \(.scratchpad_state) \($w == $here)") // empty')
+if [[ -z $id ]]; then
+    systemd-run --user --quiet --collect "$@" 9>&-
+    # a second press while it starts would open a second window
+    for _ in {1..100}; do
+        sleep 0.1
+        id=$(swaymsg -t get_tree | jq -r --arg a "$app" 'first(.. | objects | select(.app_id? == $a) | .id) // empty')
+        [[ -z $id ]] || { sleep 0.5; "$ctl" fit "$id" 9>&-; break; }
+    done
+elif [[ $state == none ]]; then
+    # tiled, by hand or from before the rule: into the scratchpad first
+    swaymsg -q "[con_id=$id] move scratchpad"; place
+elif [[ $shown == true ]]; then "$ctl" hide "$id" 9>&-
+else "$ctl" show "$id" 9>&-; fi
