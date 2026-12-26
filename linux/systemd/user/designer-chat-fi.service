@@ -1,0 +1,12 @@
+[Unit]
+Description=The chat with the Designer of fi
+After=lintel-fi.service
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/dashboard/lintel chat serve --name fi --agents %h/Code/Agents/teams/Gemini-first --dir %h/Code/Projects/fi
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
