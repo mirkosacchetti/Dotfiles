@@ -1,0 +1,11 @@
+[Unit]
+Description=lintel serving viewer
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name viewer --team %h/Code/Agents/teams/Team_4.json --agents %h/Code/Agents/teams/Viewer --dir %h/Code/Projects/viewer --reads %h/Code/Projects/lintel-ui --reads %h/Code/Projects/lintel-ui-markdown --reads %h/Code/Projects/fi --reads %h/Code/Agents/skills --reads %h/Code/Agents/AGENTS.md --reads %h/Code/Agents/VISION.md --reads %h/Code/Agents/Designer --reads %h/Code/Agents/Producer --reads %h/Code/Agents/Developer --reads %h/Code/Agents/Reviewer --reads %h/Code/Agents/Tester --reads %h/Code/Agents/Builder
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
