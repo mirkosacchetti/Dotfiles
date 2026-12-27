@@ -1,0 +1,12 @@
+# Lintel click-open rules. First matching rule wins.
+# KIND PATTERN -> OPENER [| FALLBACK]
+# Markdown always opens in the reader. Text scripts always open in Vi.
+url       http,https,mailto                                                 -> desktop
+record    (?i)\b(task|turn|post|memo|talk|event|proposal|seat)#([0-9]+)\b   -> dashboard
+revision  \b([1-9][0-9]{0,4})/([1-9][0-9]{0,4})\b                           -> reader | fi
+job       (?i)\b(?:job#|jobs?\s+)([1-9][0-9]*)\b                            -> reader
+commit    \b([0-9a-f]{7,40})\b                                              -> vi
+folder    *                                                                 -> fi
+file      *.md                                                              -> reader
+file      *.markdown                                                        -> reader
+file      *                                                                 -> desktop
