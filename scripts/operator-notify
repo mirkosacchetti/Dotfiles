@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # operator-notify [-c] [-r ID] [-v [WORDS]] O1..O10 TITLE [TEXT]: a notification whose button goes to that workspace; -c is critical,
-# -r puts it in the place of notification ID, -v has an open call say WORDS, or the title.
+# -r puts it in the place of notification ID, -v has an open call say WORDS, two or more, or the title.
 set -euo pipefail
 
 urgency=normal
@@ -11,7 +11,8 @@ voice=()
 if [[ ${1:-} == -v ]]; then
     shift
     words=" "    # notify-send leaves an empty hint out
-    [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { words="${1:- }"; shift || true; }
+    # One word alone is a command that slipped in: refused below, or a call says it.
+    if [[ ${1:-} == *[[:space:]]* ]]; then words=$1; shift; fi
     voice=(--hint=string:x-lintel-voice:"$words")
 fi
 [[ ${1:-} =~ ^O([1-9]|10)$ && -n ${2:-} ]] || { echo "usage: operator-notify [-c] [-r ID] [-v [WORDS]] O1..O10 TITLE [TEXT]" >&2; exit 2; }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The one way to open, show and close windows on the Operator's workspaces: the keyboard stays with the Creator.
 # operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]: opens a window there without switching to it, then sends
-#   one notification with a button that goes there: "NAME is ready in O3". -v has an open call say WORDS, or that sentence.
+#   one notification with a button that goes there: "NAME is ready in O3". -v has an open call say WORDS, or that sentence; WORDS are two or more.
 # operator-show show O1..O10 [TITLE]: brings the workspace into view, in front the window whose title contains TITLE.
 # operator-show show O1..O10 NAME URL|COMMAND [ARG...]: the same, and opens it first unless this command opened it already.
 # operator-show close O2..O10|CON_ID [TITLE]: see operator-close.
@@ -20,16 +20,17 @@ view() {
     swaymsg -q "mouse_warping none; $target${2:+; [con_id=$2] focus}$back; mouse_warping output"
     "$here/operator-output" || true
 }
+voice=()
+if [[ ${1:-} == -v ]]; then
+    voice=(-v); shift
+    # A command here was once said aloud in a call: only a sentence is taken as words.
+    if [[ ${1:-} == *[[:space:]]* ]]; then voice+=("$1"); shift; fi
+fi
 show=
 case ${1:-} in
 close) shift; exec "$here/operator-close" "$@" ;;
 show) show=1; shift ;;
 esac
-voice=()
-if [[ ${1:-} == -v ]]; then
-    voice=(-v); shift
-    [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { voice+=("${1:- }"); shift || true; }
-fi
 [[ ${1:-} =~ ^O([1-9]|10)$ ]] || { sed -n 's/^# \(operator-show [^:]*\):.*/\1/p' "$0" >&2; exit 2; }
 workspace=$1
 if [[ -n $show && $# -le 2 ]]; then
