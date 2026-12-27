@@ -417,29 +417,6 @@ title = "{title}"
 detail = "{project}, {seat}"
 aside = "{since}"
 
-# the works of the moment, one after the other, run through all that is free
-# between the sides of the second screen; with motion = false they stand and
-# the next comes every 10 s
-[[module]]
-name = "moment"
-screen = "second"
-kind = "strip"
-side = "center"
-title = "At work now"
-items = "operator.moment.rows"
-item_text = "{project}  {since}  {line}"
-value = "{operator.moment.count}"
-right = "$S/operator-workspace O1"
-
-[[module.buttons]]
-items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1" }]
-
-[module.rows]
-items = "operator.moment.rows"
-title = "{text}"
-detail = "{who}"
-aside = "{since}"
-
 # at the far right: beside the name of a computer the block map of the piece that
 # began last there. A grid: tests, dots wait; a row: crates or packages, nobody
 # knows how many; a point: nothing to count, or not from Works; a line: nothing

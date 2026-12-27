@@ -1,13 +1,12 @@
-"""What waits for the Creator, the Operator's jobs, the teams at work and the work of the moment, for a lintel-bar listen source.
+"""What waits for the Creator, the Operator's jobs and the teams at work, for a lintel-bar listen source.
 
-It reads the databases of the Operator and of lintel and what the running jobs write, never writes in them, and says a line
-when what it says is new.
+It reads the databases of the Operator and of lintel, never writes in them, and says a line when
+what it says is new.
 """
 
 import ctypes
 import json
 import os
-import re
 import select
 import sqlite3
 import struct
@@ -16,13 +15,11 @@ from pathlib import Path
 
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 OPERATOR = DATA / "lintel-operator" / "conversation.db"
-JOBS = OPERATOR.parent / "jobs"
 PROJECTS = DATA / "lintel"
 SERVED = Path(os.environ["XDG_RUNTIME_DIR"]) / "lintel"
-FOLDERS = OPERATOR.parent, JOBS, PROJECTS, SERVED
-GATHER, GATHER_WRITTEN = 0.3, 1.5
-WORDS, SENTENCE = 80, 240
-TAIL = 1 << 20  # read of a file that a job had begun before
+FOLDERS = OPERATOR.parent, PROJECTS, SERVED
+GATHER = 0.3
+WORDS = 80
 MODIFY, MOVED_FROM, MOVED_TO, CREATE, DELETE = 0x2, 0x40, 0x80, 0x100, 0x200
 GONE = 0x2000 | 0x4000 | 0x8000  # unmounted, more events than it holds, the watch is over
 MOVE_SELF, MASK_ADD = 0x800, 0x20000000
@@ -41,17 +38,6 @@ def short(line, most):
 
 def first_line(text):
     return short(next(iter(text.strip().splitlines()), ""), WORDS)
-
-
-def last_sentence(text):
-    """The last one outside of code, without the signs of Markdown."""
-    text = re.sub(r"```.*?(```|\Z)", "", text, flags=re.S)
-    lines = [line for line in text.splitlines() if re.search(r"\w", line)]
-    if not lines:
-        return ""
-    line = re.sub(r"^\s*([#>]+|[-*+]|\d+\.)\s+", "", lines[-1])
-    line = re.sub(r"\[([^]]*)\]\([^)]*\)", r"\1", line).replace("**", "").replace("`", "")
-    return short(re.split(r"(?<=[.!?])\s+(?=[^\Wa-z])", " ".join(line.split()))[-1], SENTENCE)
 
 
 def ask(path, *questions):
@@ -86,43 +72,6 @@ def team(name):
     return turns
 
 
-class Written:
-    """What a job wrote, read on from where the last look ended."""
-
-    def __init__(self, job):
-        self.path, self.read, self.said = JOBS / f"job-{job}", None, ""
-
-    def read_on(self):
-        try:
-            with open(self.path, "rb") as file:
-                size = file.seek(0, os.SEEK_END)
-                if self.read is None or self.read > size:
-                    self.read = max(0, size - TAIL)
-                file.seek(self.read)
-                new = file.read(size - self.read)
-        except OSError:
-            return
-        whole = new[: new.rfind(b"\n") + 1]
-        self.read += len(whole)
-        for line in reversed(whole.splitlines()):
-            if sentence := self.sentence(line):
-                self.said = sentence
-                return
-
-    @staticmethod
-    def sentence(line):
-        if b'"assistant"' not in line or b'"text"' not in line:
-            return ""
-        try:
-            said = json.loads(line)
-            if said["type"] != "assistant" or said.get("parent_tool_use_id"):
-                return ""
-            texts = [part["text"] for part in said["message"]["content"] if part["type"] == "text"]
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return ""  # Also the first line, when it begins in its middle.
-        return last_sentence(texts[-1]) if texts else ""
-
-
 class Now:
     def __init__(self):
         self.nothing()
@@ -132,12 +81,11 @@ class Now:
 
     def nothing(self):
         self.waits, self.jobs = {"count": 0, "rows": [], "try": 0, "newest": []}, []
-        self.written = {}
 
     def touched(self, folder, name):
         if folder == OPERATOR.parent:
             self.stale |= {OPERATOR} if name.startswith(OPERATOR.name) else set()
-        elif folder != JOBS:
+        else:
             self.stale.add(PROJECTS / (name.removesuffix("-wal").removesuffix(".db").removesuffix(".sock") + ".db"))
 
     def everything(self):
@@ -155,31 +103,12 @@ class Now:
                         self.teams[path.stem] = team(path.stem)
                 elif OPERATOR.exists():
                     self.waits, self.jobs = operator()
-                    self.written = {job["n"]: self.written.get(job["n"]) or Written(job["n"]) for job in self.jobs}
                 else:
                     self.nothing()
             except sqlite3.Error:
                 continue  # What was known stays, and it is read again with the next change.
             self.stale.discard(path)
         self.teams = {name: turns for name, turns in self.teams.items() if self.served(name)}
-        for written in self.written.values():
-            written.read_on()
-
-    def moment(self):
-        """The running jobs and turns, the newest first. `line` is the text where nothing else says whose turn it is."""
-        jobs = [
-            (job["began"], ("", job["n"]), {"who": job["project"], "project": job["project"]}, "", self.written[job["n"]].said or job["text"])
-            for job in self.jobs
-        ]
-        turns = [
-            (turn["started"], (name, turn["task"], turn["seat"]), {"who": f"{name}, {turn['seat']}", "project": name},
-             f"{turn['seat']}: ", turn["title"])
-            for name, turns in self.teams.items() for turn in turns
-        ]
-        moments = sorted(jobs + turns, key=lambda moment: moment[:2], reverse=True)
-        return {"count": len(moments), "rows": [
-            {**row, "text": text, "line": before + text, "since": since(began)} for began, _, row, before, text in moments
-        ]}
 
     def say(self):
         def shown(row, began, *keys):
@@ -191,7 +120,6 @@ class Now:
             "waits": self.waits,
             "jobs": {"count": len(self.jobs), "rows": [shown(job, "began", "project", "text") for job in self.jobs]},
             "teams": {"count": len(at_work), "rows": teams},
-            "moment": self.moment(),
         })
         if line != self.said:
             os.write(1, line.encode() + b"\n")
@@ -239,7 +167,7 @@ class Watch:
                 at += EVENT.size + size
                 name = os.fsdecode(data[at - size : at].rstrip(b"\0"))
                 folder = self.folders.get(wd)
-                if folder and (folder == JOBS or name.endswith((".db", ".db-wal", ".sock"))):
+                if folder and name.endswith((".db", ".db-wal", ".sock")):
                     names.add((folder, name))
                 anew |= bool(mask & GONE and (wd < 0 or wd in self.folders))
                 anew |= bool(mask & MOVE_SELF and wd in self.folders) or name in self.parents.get(wd, ())
@@ -257,7 +185,7 @@ def main():
         names, anew = watch.changes()
         if not names and not anew:
             continue
-        time.sleep(GATHER if anew or any(folder != JOBS for folder, _ in names) else GATHER_WRITTEN)
+        time.sleep(GATHER)
         more, again = watch.changes()
         for folder, name in names | more:
             now.touched(folder, name)
