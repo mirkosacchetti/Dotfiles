@@ -655,14 +655,15 @@ items = [
   { text = "Off", command = "systemctl poweroff" },
 ]
 
+# busctl and not powerprofilesctl, which takes two to four times as long to start
 [[module.buttons]]
 label = "Power profile"
 state = "{profile.profile}"
 choice = true
 items = [
-  { text = "Saver", value = "power-saver", command = "powerprofilesctl set power-saver" },
-  { text = "Balanced", value = "balanced", command = "powerprofilesctl set balanced" },
-  { text = "Performance", value = "performance", command = "powerprofilesctl set performance" },
+  { text = "Saver", value = "power-saver", command = "busctl --system set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s power-saver" },
+  { text = "Balanced", value = "balanced", command = "busctl --system set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s balanced" },
+  { text = "Performance", value = "performance", command = "busctl --system set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s performance" },
 ]
 
 [[module.toggles]]
