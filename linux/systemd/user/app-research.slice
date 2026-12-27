@@ -1,0 +1,11 @@
+# The researches of the Operator, each a unit beside operator.service. They run beside all other work and give way to it:
+# a call has the weight 1000, the Operator 400, the teams and their builds 100. They share this memory, so one that grows
+# never takes the machine down.
+[Unit]
+Description=The researches of the Operator
+
+[Slice]
+CPUWeight=10
+CPUQuota=400%
+MemoryMax=8G
+MemorySwapMax=2G

@@ -50,11 +50,13 @@ def ask(path, *questions):
 
 
 def operator():
+    [[known]] = ask(OPERATOR, "SELECT count(*) AS research FROM pragma_table_info('jobs') WHERE name = 'research'")
+    name = "iif(research AND about = '', 'research', iif(about = '', project, about))" if known["research"] else "iif(about = '', project, about)"
     needs, tries, jobs = ask(
         OPERATOR,
         "SELECT n, project, title FROM needs WHERE state = 'open' AND kind IN ('decide', 'do') ORDER BY n",
         "SELECT n, project, title FROM needs WHERE state = 'open' AND kind = 'try' ORDER BY asked DESC, n DESC",
-        "SELECT n, iif(about = '', project, about) AS project, text, began FROM jobs WHERE state = 'running' ORDER BY n",
+        f"SELECT n, {name} AS project, text, began FROM jobs WHERE state = 'running' ORDER BY n",
     )
     for job in jobs:
         job["text"] = first_line(job["text"])
