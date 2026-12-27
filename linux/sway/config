@@ -85,8 +85,6 @@ bindsym $mod+shift+space exec /home/m/.local/bin/lintel-bar windows
 # laptop CapsLock is caps:ctrl_modifier: Control modifier but Caps_Lock keysym
 #bindsym --release $mod+Caps_Lock exec /home/m/.local/bin/lintel-bar windows
 # omarchy-style app launches
-bindsym $mod+shift+f exec nautilus
-bindsym $mod+shift+n exec $term -e nvim
 bindsym $mod+shift+o exec obsidian
 # media key/syms
 bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1.2
@@ -106,7 +104,6 @@ bindsym control+Print exec /home/m/Code/Dotfiles/scripts/screenshot-screen.sh
 bindsym $alt+Print exec /home/m/Code/Dotfiles/scripts/screenshot-window.sh
 bindsym $mod+shift+Print exec /home/m/Code/Dotfiles/scripts/record-toggle.sh
 bindsym $mod+Print exec /home/m/Code/Dotfiles/scripts/qr-capture.sh
-bindsym $mod+grave exec nautilus
 
 ###########
 ### workspaces
@@ -222,7 +219,6 @@ bindsym $mod+control+a move container to workspace $ws_ai
 ###########  
 # assign window to a workspace with window criteria
 # use swaymsg -t get_tree 
-assign [app_id="betterbird"] workspace $ws_mail
 assign [app_id="cards.random.Mailer"] workspace $ws_mail
 assign [app_id="com.transmissionbt*"] workspace $ws_stuff
 assign [app_id="beekeeper-studio"] workspace $ws_stuff
@@ -313,7 +309,6 @@ exec_always systemctl --user start lintel-bar.service
 ### apps
 ###########  
 exec chromium
-exec betterbird
 exec /home/m/.local/bin/mailer --hidden
 exec Telegram
 # manual lock only; swayidle just powers displays off after 10 min idle,
