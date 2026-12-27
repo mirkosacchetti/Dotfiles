@@ -1,4 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d6e2ee" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-  <polyline points="2,5 22,5 22,19 2,19 2,5"/>
-  <polyline points="6,5 6,9 10,9 10,13 14,13 14,9 18,9 18,5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#d6e2ee">
+  <rect x="1" y="4" width="2" height="16"/>
+  <rect x="1" y="4" width="22" height="2"/>
+  <rect x="21" y="4" width="2" height="16"/>
+  <rect x="6" y="9" width="2" height="11"/>
+  <rect x="6" y="18" width="12" height="2"/>
+  <rect x="16" y="9" width="2" height="11"/>
+  <rect x="6" y="9" width="5" height="2"/>
+  <rect x="9" y="9" width="2" height="6"/>
+  <rect x="9" y="13" width="6" height="2"/>
+  <rect x="13" y="9" width="2" height="6"/>
+  <rect x="13" y="9" width="5" height="2"/>
 </svg>
