@@ -10,8 +10,6 @@
 # when their text changes. See README.md for the module-by-module account.
 
 [bar]
-height = 20
-card_width = 360
 scripts = "/home/m/Code/Dotfiles/scripts"   # $S in the commands
 leave_delay_ms = 150     # a card stays this long after the pointer leaves
 coalesce_ms = 100
@@ -26,9 +24,9 @@ scratchpad = "$S/scratchpad-ctl.sh show {id}"   # a scratchpad window, placed th
 [notifications]
 # seconds on screen per urgency (defaults 4, 6 and 0: until closed)
 timeout_low = 3
-voice = "~/.local/lib/lintel/current/operator"   # has an open call say the hint x-lintel-voice
 timeout_normal = 4
 timeout_critical = 0
+voice = "~/.local/lib/lintel/current/operator"   # has an open call say the hint x-lintel-voice
 
 [pomodoro]
 work_minutes = 25
@@ -193,16 +191,6 @@ command = "$S/usage.py"
 initial = '{"rows": []}'
 triggers = ["hover", "refresh"]
 
-# The coding agents' summary, as lintel's service says it now and at each
-# change: its counts colour the AI logo below (`asks`, the requests of
-# the projects' designers that wait for an answer; `blocked`, `working`,
-# `starting`); followed, never polled
-[[source]]
-name = "agents"
-kind = "listen"
-command = "lintel-agents follow"
-initial = '{"asks": 0}'
-
 # what waits for the Creator, the Operator's jobs and the teams at work, from
 # their databases, by inotify
 [[source]]
@@ -295,7 +283,6 @@ item_right = "lintel-bar countdown stop {label|sh}"
 name = "tray"
 screen = "main"
 kind = "tray"
-icon_size = 16
 
 [[module]]
 name = "notifications"
@@ -453,10 +440,11 @@ title = "{text}"
 detail = "{who}"
 aside = "{since}"
 
-# at the far right: moving dots fill the field beside the name of a computer from
-# the left by the tasks that run there, a fifth for each, yellow when 5 or more
-# fill it; what Works did not start counts as one; crossed, it is off; short
-# upright lines, it does not answer
+# at the far right: beside the name of a computer the block map of the piece that
+# began last there. A grid: tests, dots wait; a row: crates or packages, nobody
+# knows how many; a point: nothing to count, or not from Works; a line: nothing
+# runs; a crossed block: there it broke, until the next piece begins. The whole
+# field crossed, it is off; short upright lines, it does not answer
 [[module]]
 name = "computers"
 screen = "second"
@@ -464,18 +452,20 @@ side = "right"
 title = "Works"
 text = "{works.icon}"
 gauges = "works.machines"
+blocks = true
 value = "{works.value}"
 right = "$S/operator-workspace O1 works"
 
 [[module.buttons]]
 items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 works" }]
 
-# the Operator call: five thin bars, the level of the voice in a call and flat
-# without one, and beside them a square with what Vox does: moving dots while it
-# works on an answer, crossed yellow when a sentence or an answer was lost, red
-# when the call broke off, gray without a word from Vox. Three labels, one shown
-# at a time by vox.state, in the same place. The bars are grey without a call. A
-# click ends a call, or starts one. A muted microphone shows in its own module
+# the Operator call, from the left: a square with what Vox does, a strip that runs
+# while it works on an answer, crossed yellow when a sentence or an answer was
+# lost, red when the call broke off, gray without a word from Vox; five thin bars,
+# the voice of the Creator; three columns of level lines, the voice of the
+# Operator. Each voice at rest is a row of dots, grey without a call. Three labels,
+# one shown at a time by vox.state, in the same place. A click ends a call, or
+# starts one. A muted microphone shows in its own module
 [[module]]
 name = "vox-start"
 screen = "main"
@@ -485,6 +475,7 @@ text = "{vox.state|only:idle}"
 class = "muted"
 bars = "vox.levels"
 sign = "vox.sign"
+voice = "vox.voice"
 click = "systemctl --user start vox-live.service"
 
 [[module]]
@@ -495,6 +486,7 @@ side = "right"
 text = "{vox.state|only:live}"
 bars = "vox.levels"
 sign = "vox.sign"
+voice = "vox.voice"
 click = "lintel-vox hang-up"
 
 [[module]]
@@ -502,11 +494,12 @@ name = "vox-down"
 screen = "main"
 kind = "label"
 side = "right"
-click = "systemctl --user start vox-live.service"
 text = "{vox.state|only:down}"
 class = "muted"
 bars = "vox.levels"
 sign = "vox.sign"
+voice = "vox.voice"
+click = "systemctl --user start vox-live.service"
 
 [[module]]
 name = "mic"
@@ -688,6 +681,7 @@ items = [
 [[module.buttons]]
 label = "Power profile"
 state = "{profile.profile}"
+choice = true
 items = [
   { text = "Saver", value = "power-saver", command = "powerprofilesctl set power-saver" },
   { text = "Balanced", value = "balanced", command = "powerprofilesctl set balanced" },
