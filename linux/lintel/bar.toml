@@ -593,6 +593,12 @@ scroll_up = "$S/brightness.sh set 5%+"
 scroll_down = "$S/brightness.sh set 5%-"
 hints = [["M 2", "next screen"], ["R 3", "reset 40%"], ["⇅ 4/5", "level"]]
 
+[module.slider]
+value = "{brightness.level}"
+text = "{value}%"
+step = 5
+command = "$S/brightness.sh set {value}%"
+
 [[module]]
 name = "bluetooth"
 screen = "main"
