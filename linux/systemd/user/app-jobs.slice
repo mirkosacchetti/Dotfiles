@@ -1,0 +1,9 @@
+# The jobs of the Operator, each a unit beside operator.service, from Lintel v0.4 on. They weigh as much as a team, less than the
+# service that answers a call, and share this memory, so one that grows never takes the machine down.
+[Unit]
+Description=The jobs of the Operator
+
+[Slice]
+CPUWeight=100
+MemoryMax=8G
+MemorySwapMax=2G
