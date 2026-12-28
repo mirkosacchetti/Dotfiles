@@ -424,11 +424,9 @@ title = "{title}"
 detail = "{project}, {seat}"
 aside = "{since}"
 
-# at the far right: beside the name of a computer the block map of the piece that
-# began last there. A grid: tests, dots wait; a row: crates or packages, nobody
-# knows how many; a point: nothing to count, or not from Works; a line: nothing
-# runs; a crossed block: there it broke, until the next piece begins. The whole
-# field crossed, it is off; short upright lines, it does not answer
+# Each computer shows running tasks and the Works limit, as in Mac 2/8.
+# Without a limit only the count appears. A dashed tile means off or unused.
+# The Unknown tile means the computer did not answer.
 [[module]]
 name = "computers"
 screen = "second"
@@ -436,7 +434,6 @@ side = "right"
 title = "Works"
 text = "{works.icon}"
 gauges = "works.machines"
-blocks = true
 value = "{works.value}"
 right = "$S/operator-workspace O1 works"
 
