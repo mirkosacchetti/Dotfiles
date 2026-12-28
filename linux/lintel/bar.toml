@@ -514,6 +514,7 @@ scroll_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
 hints = [["M 2", "next output"], ["R 3", "mute"], ["⇅ 4/5", "volume"]]
 
 [module.slider]
+label = "Volume"
 value = "{audio.sink.volume}"
 text = "{value}%"
 step = 2
@@ -594,6 +595,7 @@ scroll_down = "$S/brightness.sh set 5%-"
 hints = [["M 2", "next screen"], ["R 3", "reset 40%"], ["⇅ 4/5", "level"]]
 
 [module.slider]
+label = "Level"
 value = "{brightness.level}"
 text = "{value}%"
 step = 5
