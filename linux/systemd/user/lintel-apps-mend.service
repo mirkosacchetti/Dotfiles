@@ -1,0 +1,11 @@
+[Unit]
+Description=Finish an interrupted app switch at login
+DefaultDependencies=no
+Before=basic.target lintel-bar.service lintel-dashboard-window.service lintel-boards.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/lintel-apps mend
+
+[Install]
+WantedBy=basic.target
