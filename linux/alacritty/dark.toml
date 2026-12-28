@@ -1,0 +1,41 @@
+# Nord Lumon: Lumon's grounds, Nord's colours
+[colors.primary]
+background = "#16242d"
+foreground = "#dce5ef"
+dim_foreground = "#8098ad"
+
+[colors.cursor]
+text = "#16242d"
+cursor = "#f2fcff"
+
+[colors.vi_mode_cursor]
+text = "#16242d"
+cursor = "#f2fcff"
+
+[colors.selection]
+text = "CellForeground"
+background = "#304860"
+
+[colors.search.matches]
+foreground = "#16242d"
+background = "#89c5dd"
+
+[colors.normal]
+black = "#1c2f3e"
+red = "#d5757d"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#6a95b9"
+magenta = "#b48ead"
+cyan = "#89c5dd"
+white = "#dce5ef"
+
+[colors.bright]
+black = "#8098ad"
+red = "#ea878f"
+green = "#b6d19f"
+yellow = "#ffdf9e"
+blue = "#7ca8cc"
+magenta = "#c7a0c0"
+cyan = "#9cd8f1"
+white = "#f2fcff"

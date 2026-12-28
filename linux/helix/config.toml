@@ -1,4 +1,4 @@
-theme = "nord"
+theme = "current"
 
 [editor]
 line-number = "relative"

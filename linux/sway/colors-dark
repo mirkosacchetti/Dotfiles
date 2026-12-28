@@ -1,0 +1,8 @@
+output * bg #16242d solid_color
+client.focused #16242d #dce5ef #16242d #dce5ef #dce5ef
+client.focused_tab_title #16242d #dce5ef #16242d
+client.focused_inactive #16242d #16242d #dce5ef #dce5ef #16242d
+client.unfocused #16242d #16242d #dce5ef #dce5ef #dce5ef
+client.urgent #16242d #d5757d #16242d #dce5ef #dce5ef
+client.placeholder #16242d #16242d #dce5ef #dce5ef #dce5ef
+client.background #16242d

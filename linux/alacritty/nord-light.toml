@@ -1,0 +1,40 @@
+[colors.primary]
+background = "#eceff4"
+foreground = "#2e3440"
+dim_foreground = "#4c566a"
+
+[colors.cursor]
+text = "#eceff4"
+cursor = "#2e3440"
+
+[colors.vi_mode_cursor]
+text = "#eceff4"
+cursor = "#2e3440"
+
+[colors.selection]
+text = "CellForeground"
+background = "#b7c2d7"
+
+[colors.search.matches]
+foreground = "#eceff4"
+background = "#0f7391"
+
+[colors.normal]
+black = "#2e3440"
+red = "#a8323d"
+green = "#4a6b2f"
+yellow = "#876217"
+blue = "#2f4f86"
+magenta = "#7d4583"
+cyan = "#0f7391"
+white = "#434c5e"
+
+[colors.bright]
+black = "#4c566a"
+red = "#a8323d"
+green = "#4a6b2f"
+yellow = "#876217"
+blue = "#2f4f86"
+magenta = "#7d4583"
+cyan = "#0f7391"
+white = "#2e3440"

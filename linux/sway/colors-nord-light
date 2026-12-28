@@ -1,0 +1,8 @@
+output * bg #eceff4 solid_color
+client.focused #eceff4 #2e3440 #eceff4 #2e3440 #2e3440
+client.focused_tab_title #eceff4 #2e3440 #eceff4
+client.focused_inactive #eceff4 #eceff4 #2e3440 #2e3440 #eceff4
+client.unfocused #eceff4 #eceff4 #2e3440 #2e3440 #2e3440
+client.urgent #eceff4 #bf616a #eceff4 #2e3440 #2e3440
+client.placeholder #eceff4 #eceff4 #2e3440 #2e3440 #2e3440
+client.background #eceff4

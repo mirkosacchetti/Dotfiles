@@ -102,6 +102,13 @@ kind = "nightlight"
 initial = '{"on": false, "info": ""}'
 triggers = ["dbus:session:org.freedesktop.systemd1:/org/freedesktop/systemd1/unit/gammastep_2eservice", "refresh", "hover"]
 
+[[source]]
+name = "mode"
+kind = "command"
+command = "$S/mode.sh status"
+initial = '{"on": false, "info": "", "theme": ""}'
+triggers = ["refresh", "hover"]
+
 # Tailscale's state and Syncthing's user unit; the unit signals its
 # changes, Tailscale is read again when the card opens
 [[source]]
@@ -688,8 +695,24 @@ on = "systemctl --user start gammastep.service"
 off = "systemctl --user stop gammastep.service"
 
 [[module.toggles]]
+label = "Light mode"
+detail = "{mode.info}"
+state = "{mode.on}"
+on = "$S/mode.sh toggle"
+off = "$S/mode.sh toggle"
+
+[[module.toggles]]
 label = "Zen"
 detail = "{zen.info}"
 state = "{zen.active}"
 on = "lintel-bar zen on"
 off = "lintel-bar zen off"
+
+[[module.buttons]]
+label = "Color theme"
+state = "{mode.theme}"
+choice = true
+items = [
+  { text = "Lintel", value = "lintel", command = "$S/mode.sh theme lintel" },
+  { text = "Nord", value = "nord", command = "$S/mode.sh theme nord" },
+]

@@ -16,7 +16,6 @@ set $term alacritty
 set $browser chromium
 
 #output * bg /home/m/Code/Dotfiles/images/Nighthawks_by_Edward_Hopper_1942.jpg fill
-output * bg "#16242d" solid_color
 
 ###########  
 ### i/o
@@ -258,32 +257,8 @@ gaps outer 0
 smart_gaps on
 default_border none
 default_floating_border normal
-# Nord Lumon: Lumon's grounds, Nord's colours
-set $black                #16242d
-set $dark_gray            #1b2d40
-set $gray                 #243d56
-set $light_gray           #304860
-set $darkest_white        #dce5ef
-# focused tab/titlebar: inverted foreground/background instead of Lumon's bright active-tab blue
-set $darker_white         #dce5ef
-set $white                #f2fcff
-set $teal                 #8fbcbb
-set $off_blue             #6fb8e3
-set $glacier              #89c5dd
-set $blue                 #6a95b9
-set $red                  #d5757d
-set $orange               #d08770
-set $yellow               #ebcb8b
-set $green                #a3be8c
-set $purple               #b48ead
-#                          border           background      text            indicator       child_border
- client.focused            $black           $darker_white   $black          $darkest_white  $darkest_white
- client.focused_tab_title  $black           $darker_white   $black                          
- client.focused_inactive   $black           $black          $darkest_white  $darkest_white  $black
- client.unfocused          $black           $black          $darkest_white  $darkest_white  $darkest_white
- client.urgent             $black           $red            $black          $darkest_white  $darkest_white
- client.placeholder        $black           $black          $darkest_white  $darkest_white  $darkest_white
- client.background         $black                                                          
+include ~/.config/sway/colors-current
+exec /home/m/Code/Dotfiles/scripts/mode.sh again
 
 ###########  
 ### bar

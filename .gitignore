@@ -4,3 +4,8 @@ fish_variables
 # nwg-displays creates these at every start; sway's config does not include them
 linux/sway/outputs
 linux/sway/workspaces
+linux/alacritty/current.toml
+linux/sway/colors-current
+linux/btop/themes/current.theme
+linux/zathura/colors-current
+linux/helix/themes/current.toml
