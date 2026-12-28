@@ -247,6 +247,7 @@ name = "pomodoro"
 screen = "main"
 kind = "label"
 text = "{pomodoro.text}"
+class = "{pomodoro.class}"
 hide_when = "󰔛"
 middle = "lintel-bar pomodoro skip"
 right = "lintel-bar pomodoro toggle"
@@ -300,7 +301,6 @@ title = "Notifications"
 value = "{notifications.count}"
 text = "{notifications.text|or:󰂜}"
 class = "{notifications.class}"
-hints = [["↑ ↓", "scroll"], ["Home / End", "newest / oldest"]]
 
 [[source]]
 name = "vox"
@@ -667,7 +667,7 @@ items = [
 
 # busctl and not powerprofilesctl, which takes two to four times as long to start
 [[module.buttons]]
-label = "Power profile"
+label = "Power"
 state = "{profile.profile}"
 choice = true
 items = [
@@ -712,7 +712,7 @@ on = "lintel-bar zen on"
 off = "lintel-bar zen off"
 
 [[module.buttons]]
-label = "Color theme"
+label = "Theme"
 state = "{mode.theme}"
 choice = true
 items = [
