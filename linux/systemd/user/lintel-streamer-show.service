@@ -1,0 +1,11 @@
+[Unit]
+Description=lintel serving streamer-show
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/lintel/current/lintel serve --name streamer-show --team %h/Code/Agents/teams/Team_4.json --agents %h/Code/Agents/teams/OpenAI --dir %h/Code/Projects/streamer-show --reads %h/Code/Projects/ai-streamer --reads %h/Code/Projects/split-keyboard --reads "%h/Cassone/AI streamer" --reads %h/Code/Agents/skills --reads %h/Code/Agents/AGENTS.md --reads %h/Code/Agents/VISION.md --reads %h/Code/Agents/Designer --reads %h/Code/Agents/Producer --reads %h/Code/Agents/Developer --reads %h/Code/Agents/Reviewer --reads %h/Code/Agents/Tester --reads %h/Code/Agents/Builder
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
