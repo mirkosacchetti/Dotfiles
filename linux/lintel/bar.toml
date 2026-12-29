@@ -703,8 +703,8 @@ off = "systemctl --user stop gammastep.service"
 label = "Light mode"
 detail = "{mode.info}"
 state = "{mode.on}"
-on = "$S/mode.sh toggle"
-off = "$S/mode.sh toggle"
+on = "$S/mode.sh light"
+off = "$S/mode.sh dark"
 
 [[module.toggles]]
 label = "Zen"
