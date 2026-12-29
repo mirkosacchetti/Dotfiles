@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Light or Dark Mode
+Comment=Switch the desktop between light and dark
+Exec=/home/m/Code/Dotfiles/scripts/mode.sh toggle
+Icon=/home/m/Code/Dotfiles/applications/icons/light-dark.png
+Terminal=false
+Categories=Utility;
+Keywords=light;dark;mode;color;night;day;toggle;
+StartupNotify=false

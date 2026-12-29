@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zen Mode
+Comment=Hide the bar and hold notifications
+Exec=/home/m/.local/bin/lintel-bar zen toggle
+Icon=/home/m/Code/Dotfiles/applications/icons/zen.png
+Terminal=false
+Categories=Utility;
+Keywords=zen;focus;quiet;bar;toggle;
+StartupNotify=false
