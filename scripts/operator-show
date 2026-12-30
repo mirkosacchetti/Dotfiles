@@ -65,14 +65,22 @@ if [[ $1 == http://* || $1 == https://* || $1 == file://* ]]; then
     set -- chromium --user-data-dir="$profile" --no-first-run --no-default-browser-check --app="$1"
 fi
 
+# The user manager's PATH can lack ~/.local/bin.
+program=$(PATH="$PATH:$HOME/.local/bin" type -P -- "$1") || { echo "no program $1" >&2; exit 127; }
+[[ $program == /* ]] || program=$PWD/$program
+set -- "$program" "${@:2}"
+
 windows() {
     swaymsg -rt get_tree | jq -c --arg w "$workspace" '[.. | objects | select(.type? == "workspace" and .name == $w) | .. | objects | select(.pid?) | .id]'
 }
-gate=$(mktemp -u "$XDG_RUNTIME_DIR/operator-show.XXXXXX")
+state=$(mktemp "$XDG_RUNTIME_DIR/operator-show.XXXXXX")
+trap 'rm -f "$state"' EXIT
+gate=$state.go
 unit=operator-show-$(date +%s%N)
 before=$(windows)
 # It waits for its Sway rule before it becomes the program, with the same PID.
 systemd-run --user --quiet --collect --unit "$unit" --working-directory "$PWD" \
+    -p "ExecStopPost=:/bin/bash -c '[[ \$SERVICE_RESULT == success ]] || rm -f \"\$0\"' \"$state\"" \
     bash -c 'until [[ -e $0 ]]; do sleep 0.02; done; rm -f "$0"; exec "$@"' "$gate" "$@"
 pid=$(systemctl --user show "$unit" -p MainPID --value)
 for p in $pid $browser; do
@@ -87,6 +95,10 @@ for ((i=0; i<150; i++)); do
         "$here/operator-output" || true
         "$here/operator-notify" "${voice[@]}" "$workspace" "$name is ready in $workspace"
         exit 0
+    fi
+    if [[ ! -e $state ]]; then
+        echo "no new window on $workspace: see journalctl --user -u $unit" >&2
+        exit 1
     fi
     sleep 0.1
 done
