@@ -13,17 +13,21 @@ CLOCK = time.CLOCK_BOOTTIME
 TIMEOUT = 3_000_000_000
 INTERVAL = 1_000_000_000 // 15
 MAX_LINE = 512
-BARS = 5
-# The levels Vox gives of speech, in decibels: a flat bar up to the first, a full one from the second.
+COLUMNS = 5
+# The levels Vox gives of speech, in decibels: nothing up to the first, a full column from the second.
 SOFT, LOUD = -30, -6
-# What Vox does, as the square before the bars says it. The states: docs/call.md of lintel-vox.
-SIGNS = {"idle": "", "working": "strip", "dropped": "warning", "failed": "needs-you"}
+STATES = {"idle", "working", "dropped", "failed"}
+# What --sides adds, all or nothing. Without it a loss is taken as the Creator's.
+SIDES = {"calling", "faults", "end"}
+FAULTS = {"answer", "microphone", "sentence"}
 # The voice of the call: full at its loudest so far, in decibels, empty so far below that.
 VOICE_LOUD, VOICE_RANGE = -24, 20
-# A level stays as long as this, so that no line goes on and off three times in a second.
-VOICE_STAYS = 340_000_000
-# Its columns stay through the pauses between words.
+# A figure stays as long as this, so that no dot goes on and off three times in a second.
+VOICE_STAYS = 400_000_000
+# It stays through the pauses between words.
 VOICE_PAUSE = 700_000_000
+# The rows of the figure light one by one from the feet while a call starts, and go gray so at its end.
+RISE, FALL = 400_000_000, 1_000_000_000 // 6
 
 
 def now():
@@ -32,10 +36,13 @@ def now():
 
 def fields(pairs):
     data = dict(pairs)
+    told = data.keys() & SIDES
     # A Vox older than the states gives none, and one older than the voice no voice.
-    if len(pairs) != len(data) or data.keys() | {"state", "voice"} != {"connected", "level", "state", "voice"}:
+    if len(pairs) != len(data) or (data.keys() - told) | {"state", "voice"} != {"connected", "level", "state", "voice"}:
         raise ValueError
-    return {"state": "idle", "voice": Decimal(0), **data}
+    if told and (told != SIDES or type(data["faults"]) is not list):
+        raise ValueError
+    return {"state": "idle", "voice": Decimal(0), "calling": False, "faults": None, "end": "", **data}
 
 
 def snapshot(line):
@@ -50,10 +57,16 @@ def snapshot(line):
             raise ValueError
         if not data["connected"] and part != 0:
             raise ValueError
-    if type(data["state"]) is not str or data["state"] not in SIGNS:
+    if type(data["state"]) is not str or data["state"] not in STATES:
+        raise ValueError
+    calling, faults, end = data["calling"], data["faults"], data["end"]
+    if type(calling) is not bool or type(end) is not str or end not in {"", "wanted", "broken"}:
+        raise ValueError
+    if any(type(fault) is not str or fault not in FAULTS for fault in faults or []):
         raise ValueError
     # Validate exact tokens before rounding, so that subnormal speech stays above zero.
-    return data["connected"], float(max(level, Decimal("0.001"))) if level else 0, float(voice), SIGNS[data["state"]]
+    level = float(max(level, Decimal("0.001"))) if level else 0
+    return data["connected"], level, float(voice), data["state"], (calling, faults, end)
 
 
 def height(level):
@@ -66,7 +79,8 @@ class Voice:
     def __init__(self):
         self.loud = VOICE_LOUD
         self.past = []
-        self.now = self.until = 0
+        self.now = self.until = self.next = 0
+        self.level = None
 
     def take(self, voice):
         if voice >= 0.001:
@@ -81,59 +95,97 @@ class Voice:
             self.past.append((at, self.now))
             self.until = at + VOICE_PAUSE
         self.past = [(since, height) for since, height in self.past if at - since < VOICE_STAYS]
-        return max((height for _, height in self.past), default=0) if at < self.until else None
+        if at >= self.until:
+            self.level = None
+        elif self.level is None or at >= self.next:
+            self.level = max((height for _, height in self.past), default=0)
+            self.next = at + VOICE_STAYS
+        return self.level
+
+
+def sides(connected, state, facts, levels, voice, rows):
+    calling, faults, end = facts
+    if state == "failed" or connected is False and end == "broken":
+        return ["problem", "problem"]
+    if connected is None:
+        return ["unknown", "unknown"]
+    if not connected:
+        return ["free", rows or "free"]
+    if calling:
+        return ["free", rows]
+    if faults is None:
+        faults = ["sentence"] if state == "dropped" else []
+    own = "problem" if {"sentence", "microphone"} & set(faults) else levels if any(levels) else "here"
+    other = voice if voice is not None else "work" if state == "working" else "here"
+    if "answer" in faults:
+        other = "problem"
+    return [own, other]
 
 
 class Meter:
-    """Five bars, each the loudest moment of one interval, the newest at the right."""
-
     def __init__(self):
         self.last = None
+        self.reset()
+
+    def reset(self):
+        self.connected = None
+        self.state = "idle"
+        self.facts = False, None, ""
         self.level = self.peak = 0
-        self.levels = [0] * BARS
-        self.draw_at = 0
-        self.sign = ""
+        self.levels = [0] * COLUMNS
+        self.draw_at = self.end_at = self.call_at = 0
         self.voice = Voice()
         self.spoken = None
 
-    def show(self, state):
-        if (state, self.levels, self.sign, self.spoken) != self.last:
-            frame = json.dumps({"state": state, "levels": self.levels, "sign": self.sign, "voice": self.spoken})
+    def show(self, state, call):
+        frame = json.dumps({"state": state, "call": call})
+        if frame != self.last:
             self.last = None  # TERM during the write must not suppress the final down.
             os.write(1, (frame + "\n").encode("utf-8"))
-            self.last = state, self.levels, self.sign, self.spoken
+            self.last = frame
 
-    def flat(self, state, sign=""):
-        self.sign = sign
-        self.level = self.peak = self.draw_at = 0
-        self.levels = [0] * BARS
-        self.voice, self.spoken = Voice(), None
-        self.show(state)
+    def down(self):
+        self.reset()
+        self.show("down", sides(None, self.state, self.facts, self.levels, None, None))
 
-    def moves(self):
-        return bool(self.level or self.peak or any(self.levels) or self.spoken is not None)
-
-    def sample(self, connected, level, voice, sign, at):
+    def sample(self, connected, level, voice, state, facts, at):
         if not connected:
-            self.flat("idle", sign)
-            return
-        self.voice.take(voice)
-        if (sign, self.voice.shown(at)) != (self.sign, self.spoken):
-            self.sign, self.spoken = sign, self.voice.shown(at)
-            self.show("live")
+            end = at + 5 * FALL if self.connected else self.end_at
+            self.reset()
+            self.end_at = 0 if state == "failed" or facts[2] == "broken" else end
+        elif facts[0] and not self.facts[0]:
+            self.call_at = at
+        if self.facts[0] and not facts[0]:
+            self.draw_at = 0
+        self.connected, self.state, self.facts = connected, state, facts
         self.level = level
         self.peak = max(self.peak, level)
-        if not self.moves():
-            self.show("live")
+        self.voice.take(voice)
+        if not connected or self.spoken is None and self.voice.now:
+            self.draw_at = 0
+        self.draw(at)
 
     def draw(self, at):
-        if self.moves() and at >= self.draw_at:
+        rows = None
+        if not self.connected:
+            self.draw_at = 0
+            if at < self.end_at:
+                left = -((at - self.end_at) // FALL)
+                rows = [0, left]
+                self.draw_at = self.end_at - (left - 1) * FALL
+        elif self.facts[0]:
+            step = (at - self.call_at) // RISE
+            rows = [5 - step % 6, 5]
+            self.draw_at = self.call_at + (step + 1) * RISE
+        elif at >= self.draw_at:
             # Vox writes only what changes: a level holds until the next one.
-            self.levels = [*self.levels[1:], height(max(self.peak, self.level))]
+            self.levels = [*self.levels[1:], height(max(self.level, self.peak))]
             self.peak = 0
-            self.draw_at = at + INTERVAL
             self.spoken = self.voice.shown(at)
-            self.show("live")
+            moving = any(self.levels) or self.spoken is not None
+            self.draw_at = at + INTERVAL if moving else 0
+        self.show("live" if self.connected else "idle",
+                  sides(self.connected, self.state, self.facts, self.levels, self.spoken, rows))
 
 
 def follow(child, timer, meter):
@@ -146,7 +198,7 @@ def follow(child, timer, meter):
     deadline = now() + TIMEOUT
     pending = b""
     while True:
-        wake = min(deadline, meter.draw_at) if meter.moves() else deadline
+        wake = min(deadline, meter.draw_at) if meter.draw_at else deadline
         os.timerfd_settime_ns(timer, flags=os.TFD_TIMER_ABSTIME, initial=wake)
         events = dict(poll.poll())
         # Discard even readable bytes when the deadline passed during suspend.
@@ -165,15 +217,16 @@ def follow(child, timer, meter):
             for line in lines:
                 if len(line) > MAX_LINE:
                     return
-                connected, level, voice, sign = snapshot(line)
+                connected, level, voice, state, facts = snapshot(line)
                 if now() >= deadline:
                     return
                 deadline = at + TIMEOUT
-                meter.sample(connected, level, voice, sign, at)
+                meter.sample(connected, level, voice, state, facts, at)
         at = now()
         if at >= deadline:
             return
-        meter.draw(at)
+        if meter.draw_at and at >= meter.draw_at:
+            meter.draw(at)
 
 
 def stop(child):
@@ -193,11 +246,12 @@ def terminate(signum, frame):
 
 
 def command():
-    # A Vox older than the voice does not know the option and says so at once.
+    # A Vox older than an option does not name it here, and would refuse it.
     usage = subprocess.run(
         ["lintel-vox-live", "--help"], stdin=subprocess.DEVNULL, capture_output=True, timeout=2, check=False,
     ).stdout
-    return ["lintel-vox-live", "follow", *(["--voice"] if b"--voice" in usage else [])]
+    options = [name for name in ("--voice", "--sides") if name.encode() in usage]
+    return ["lintel-vox-live", "follow", *options]
 
 
 def main():
@@ -208,7 +262,7 @@ def main():
         stopping = True
 
     meter = Meter()
-    meter.flat("down", "failed")
+    meter.down()
     program = command()
     timer = os.timerfd_create(CLOCK, flags=os.TFD_CLOEXEC)
     try:
@@ -225,7 +279,7 @@ def main():
         finally:
             try:
                 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-                meter.flat("down", "failed")
+                meter.down()
             finally:
                 stop(child)
     finally:

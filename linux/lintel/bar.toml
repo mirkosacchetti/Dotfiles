@@ -305,8 +305,8 @@ class = "{notifications.class}"
 [[source]]
 name = "vox"
 kind = "listen"
-initial = '{"state":"down","levels":[],"sign":""}'
-command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","levels":[],"sign":"failed"}'"""
+initial = '{"state":"down","call":["unknown","unknown"]}'
+command = """python3 -IB "$S/vox-meter.py"; echo '{"state":"down","call":["unknown","unknown"]}'"""
 
 [[module]]
 name = "mpris"
@@ -440,13 +440,13 @@ right = "$S/operator-workspace O1 works"
 [[module.buttons]]
 items = [{ text = "Open in the dashboard", command = "$S/operator-workspace O1 works" }]
 
-# the Operator call, from the left: a square with what Vox does, a strip that runs
-# while it works on an answer, crossed yellow when a sentence or an answer was
-# lost, red when the call broke off, gray without a word from Vox; five thin bars,
-# the voice of the Creator; three columns of level lines, the voice of the
-# Operator. Each voice at rest is a row of dots, grey without a call. Three labels,
-# one shown at a time by vox.state, in the same place. A click ends a call, or
-# starts one. A muted microphone shows in its own module
+# the Operator call: two five-by-five dot squares, the Creator on the left and
+# the Operator on the right. Without a call both stand gray; while calling the
+# figure lights from the feet; at the end it goes gray from the feet. The left
+# shows five speech columns or a mute slash; the right speaks upward, walks at
+# work, or lies broken in yellow on a problem (a yellow cross on the left). Short
+# gray lines mean no word from Vox. Three labels, one shown at a time by
+# vox.state, in the same place. A click ends a call, or starts one
 [[module]]
 name = "vox-start"
 screen = "main"
@@ -454,9 +454,8 @@ kind = "label"
 side = "right"
 text = "{vox.state|only:idle}"
 class = "muted"
-bars = "vox.levels"
-sign = "vox.sign"
-voice = "vox.voice"
+call = "vox.call"
+muted = "audio.source.muted"
 click = "systemctl --user start vox-live.service"
 
 [[module]]
@@ -465,9 +464,8 @@ screen = "main"
 kind = "label"
 side = "right"
 text = "{vox.state|only:live}"
-bars = "vox.levels"
-sign = "vox.sign"
-voice = "vox.voice"
+call = "vox.call"
+muted = "audio.source.muted"
 click = "lintel-vox hang-up"
 
 [[module]]
@@ -477,9 +475,8 @@ kind = "label"
 side = "right"
 text = "{vox.state|only:down}"
 class = "muted"
-bars = "vox.levels"
-sign = "vox.sign"
-voice = "vox.voice"
+call = "vox.call"
+muted = "audio.source.muted"
 click = "systemctl --user start vox-live.service"
 
 [[module]]
