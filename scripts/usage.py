@@ -306,7 +306,7 @@ def limit_rows(limits, samples, now, old=False):
     groups = []
     for limit in limits:
         bucket = WINDOW.sub("", limit.label)
-        if limit.used or bucket == limit.label:
+        if limit.used or limit.note or bucket == limit.label:
             groups.append((limit.label, {"alone": limit}))
             continue
         side = "short" if short(limit) else "long"
@@ -318,7 +318,9 @@ def limit_rows(limits, samples, now, old=False):
     rows = []
     for bucket, group in groups:
         if "alone" in group:
-            title, cells = "", [cell(group["alone"], samples, now, old, group["alone"].label)]
+            alone = group["alone"]
+            label = f"{alone.label} · {alone.note}" if alone.note else alone.label
+            title, cells = "", [cell(alone, samples, now, old, label)]
         else:
             title = bucket or ("All models" if named else "")
             cells = [cell(group[side], samples, now, old) for side in ("short", "long") if side in group]

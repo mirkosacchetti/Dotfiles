@@ -13,6 +13,7 @@ from unittest import mock
 sys.dont_write_bytecode = True
 
 import usage
+import usage_anthropic
 from usage_lib import Answer, Credential, Failed, Limit, Record, collect, sample
 
 NOW = 1_800_000_000
@@ -143,6 +144,105 @@ class Rows(unittest.TestCase):
         self.assertEqual((heading["title"], heading["plan"], heading["class"]), ("Kimi", "Pro", "provider"))
         self.assertEqual(heading["detail"], f"as of {now:%H:%M} (later)")
         self.assertEqual(limit["cells"][0]["percent"], 40)
+
+    def test_credit_note_appears_in_cell_label_while_sample_keeps_limit_label(self):
+        now = datetime.fromtimestamp(NOW, timezone.utc)
+        resets = datetime.fromtimestamp(NOW + 10 * DAY, timezone.utc).isoformat()
+        limit = Limit("Extra usage", 50.0, resets, used="$150 of $300", note="$150 left", length=30 * DAY, amount=150.0, cap=300.0)
+        past = Limit("Extra usage", 25.0, resets, used="$75 of $300", note="$225 left", length=30 * DAY, amount=75.0, cap=300.0)
+        record = Record("anthropic", "Anthropic", configured=True, plan="Max 20x", limits=[limit], fetched=NOW, samples=[sample(NOW - DAY, [past])])
+        _, row = usage.rows_of(record, now.astimezone())
+        self.assertEqual(row["cells"][0]["label"], "Extra usage · $150 left")
+        self.assertTrue(row["cells"][0]["until"])
+
+
+class AnthropicCredits(unittest.TestCase):
+    def test_prepaid_balance_is_shown_on_active_extra_usage(self):
+        now = datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc)
+        payload = {
+            "seven_day": {"utilization": 100.0, "resets_at": "2027-01-01T04:00:00+00:00"},
+            "extra_usage": {
+                "is_enabled": True,
+                "monthly_limit": 30000,
+                "used_credits": 25302.0,
+                "utilization": 84.34,
+                "currency": "USD",
+                "decimal_places": 2,
+            },
+            "spend": {
+                "balance": {"amount_minor": 4250, "currency": "USD", "exponent": 2},
+                "used": {"amount_minor": 25302, "currency": "USD", "exponent": 2},
+                "limit": {"amount_minor": 30000, "currency": "USD", "exponent": 2},
+            },
+        }
+        limits = usage_anthropic.limits_of(payload, now)
+        extra = next(l for l in limits if l.label == "Extra usage")
+        self.assertEqual(extra.used, "$253.02 of $300")
+        self.assertEqual(extra.note, "$42.50 left")
+        self.assertEqual(usage_anthropic.credits_summary(payload, limits), "")
+
+    def test_postpaid_monthly_cap_shows_remaining_cap(self):
+        now = datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc)
+        payload = {
+            "extra_usage": {
+                "is_enabled": True,
+                "monthly_limit": 30000,
+                "used_credits": 25302.0,
+                "utilization": 84.34,
+                "currency": "USD",
+                "decimal_places": 2,
+            },
+            "spend": {"balance": None},
+        }
+        limits = usage_anthropic.limits_of(payload, now)
+        self.assertEqual(limits[0].note, "$46.98 left")
+
+    def test_prepaid_balance_without_active_cap_appears_in_summary(self):
+        now = datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc)
+        payload = {
+            "seven_day": {"utilization": 100.0, "resets_at": "2027-01-01T04:00:00+00:00"},
+            "extra_usage": {"is_enabled": False, "user_disabled": True, "currency": "USD", "decimal_places": 2},
+            "spend": {"balance": {"amount_minor": 5000, "currency": "USD", "exponent": 2}},
+        }
+        limits = usage_anthropic.limits_of(payload, now)
+        self.assertEqual([l.label for l in limits], ["Weekly"])
+        self.assertEqual(usage_anthropic.credits_summary(payload, limits), "Usage credits · $50 left")
+
+    def test_out_of_credits_emits_no_remaining_credit(self):
+        now = datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc)
+        payload = {
+            "seven_day": {"utilization": 100.0, "resets_at": "2027-01-01T04:00:00+00:00"},
+            "extra_usage": {
+                "is_enabled": False,
+                "monthly_limit": 30000,
+                "used_credits": 25302.0,
+                "utilization": 84.34,
+                "currency": "USD",
+                "decimal_places": 2,
+                "disabled_reason": "out_of_credits",
+                "credits_can_pay": "no",
+            },
+            "spend": {"enabled": False, "disabled_reason": "out_of_credits", "balance": None},
+        }
+        limits = usage_anthropic.limits_of(payload, now)
+        self.assertEqual([l.label for l in limits], ["Weekly"])
+        self.assertEqual(usage_anthropic.credits_summary(payload, limits), "")
+
+    def test_nested_credits_balance_shape_and_spend_only_fallback(self):
+        now = datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc)
+        payload = {
+            "spend": {
+                "enabled": True,
+                "percent": 40,
+                "used": {"amount_minor": 4000, "currency": "USD", "exponent": 2},
+                "limit": {"amount_minor": 10000, "currency": "USD", "exponent": 2},
+                "balance": {"money": None, "credits": {"amount_minor": 6000, "exponent": 2}},
+            },
+        }
+        limits = usage_anthropic.limits_of(payload, now)
+        self.assertEqual(len(limits), 1)
+        self.assertEqual((limits[0].label, limits[0].percent, limits[0].note), ("Extra usage", 40.0, "$60 left"))
+        self.assertEqual(usage_anthropic.credits_summary(payload, limits), "")
 
 
 if __name__ == "__main__":

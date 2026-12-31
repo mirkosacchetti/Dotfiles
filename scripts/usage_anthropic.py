@@ -184,6 +184,74 @@ def amounts(extra):
     return (used / unit, cap / unit) if used is not None and cap else (None, None)
 
 
+def money_entry(entry, default_currency="USD", default_places=2):
+    if not isinstance(entry, dict):
+        return None
+    nested_found = None
+    for nested in ("credits", "money"):
+        if isinstance(entry.get(nested), dict):
+            parsed = money_entry(entry[nested], default_currency, default_places)
+            if parsed is not None:
+                if parsed[0] > 0:
+                    return parsed
+                nested_found = nested_found or parsed
+    if nested_found is not None:
+        return nested_found
+    currency = str(entry.get("currency") or default_currency).strip().upper()[:8]
+    exp = number(entry.get("exponent") if entry.get("exponent") is not None else entry.get("decimal_places"))
+    places = int(abs(exp)) if exp is not None and 0 <= abs(exp) <= 4 else default_places
+    minor = number(entry.get("amount_minor"))
+    if minor is not None:
+        return minor, places, currency
+    major = number(entry.get("amount"))
+    if major is not None:
+        return major * (10**places), places, currency
+    return None
+
+
+def credit_balance(payload):
+    extra = payload.get("extra_usage") if isinstance(payload.get("extra_usage"), dict) else {}
+    spend = payload.get("spend") if isinstance(payload.get("spend"), dict) else {}
+    used_meta = money_entry(spend.get("used")) or money_entry(spend.get("limit"))
+    default_currency = str(extra.get("currency") or (used_meta[2] if used_meta else "USD")).strip().upper()[:8]
+    default_places = places_of(extra) if extra.get("decimal_places") is not None else (used_meta[1] if used_meta else 2)
+    for candidate in (spend.get("balance"), extra.get("balance"), payload.get("promo_credits")):
+        parsed = money_entry(candidate, default_currency, default_places)
+        if parsed is not None:
+            return parsed
+    for key in ("balance", "remaining_credits"):
+        minor = number(extra.get(key))
+        if minor is not None:
+            return minor, default_places, default_currency
+    return None
+
+
+def remaining_of(extra, payload):
+    balance = credit_balance(payload)
+    if balance is not None:
+        minor, places, currency = balance
+        return f"{money(max(0.0, minor), places, currency)} left"
+    if not isinstance(extra, dict):
+        return ""
+    if extra.get("disabled_reason") == "out_of_credits" or str(extra.get("credits_can_pay") or "").lower() == "no":
+        return ""
+    used, cap, places = number(extra.get("used_credits")), number(extra.get("monthly_limit")), places_of(extra)
+    if used is None or not cap or cap <= 0:
+        return ""
+    currency = str(extra.get("currency") or "USD").strip().upper()[:8]
+    return f"{money(max(0.0, cap - used), places, currency)} left"
+
+
+def credits_summary(payload, limits):
+    if any(l.label == "Extra usage" for l in limits):
+        return ""
+    balance = credit_balance(payload)
+    if balance is None:
+        return ""
+    minor, places, currency = balance
+    return f"Usage credits · {money(minor, places, currency)} left" if minor > 0 else ""
+
+
 def limits_of(payload, now=None):
     """The session and the week from their own windows (`five_hour`,
     `seven_day`, what Claude Code's /usage shows), and each model's own
@@ -191,10 +259,10 @@ def limits_of(payload, now=None):
     the one `now` is in."""
     out = []
 
-    def add(label, used, resets_at, length, words="", amount=None, cap=None):
+    def add(label, used, resets_at, length, words="", note="", amount=None, cap=None):
         used = percent(used)
         if used is not None and not any(l.label == label for l in out):
-            out.append(Limit(label, used, moment(resets_at), words, length=length, amount=amount, cap=cap))
+            out.append(Limit(label, used, moment(resets_at), words, note, length=length, amount=amount, cap=cap))
 
     def precise(of, key):
         """The unrounded value beside the rounded one, when it is there
@@ -230,7 +298,16 @@ def limits_of(payload, now=None):
     extra = payload.get("extra_usage")
     if isinstance(extra, dict) and extra.get("is_enabled"):
         began, ends = month_of(now or datetime.now(timezone.utc))
-        add("Extra usage", extra.get("utilization"), ends, seconds_between(began, ends), spent(extra), *amounts(extra))
+        add("Extra usage", extra.get("utilization"), ends, seconds_between(began, ends), spent(extra), remaining_of(extra, payload), *amounts(extra))
+    else:
+        spend = payload.get("spend")
+        if isinstance(spend, dict) and spend.get("enabled"):
+            used_m, cap_m = money_entry(spend.get("used")), money_entry(spend.get("limit"))
+            synth = {}
+            if used_m and cap_m and used_m[1] == cap_m[1]:
+                synth = {"used_credits": used_m[0], "monthly_limit": cap_m[0], "decimal_places": used_m[1], "currency": used_m[2], "disabled_reason": spend.get("disabled_reason")}
+            began, ends = month_of(now or datetime.now(timezone.utc))
+            add("Extra usage", spend.get("percent"), ends, seconds_between(began, ends), spent(synth), remaining_of(synth, payload), *amounts(synth))
     return out
 
 
@@ -297,10 +374,12 @@ def ask(credential):
         if why.kind == "refused":
             raise Failed("sign-in refused: run claude to sign in again", "refused") from None
         raise
-    limits = limits_of(payload if isinstance(payload, dict) else {})
-    if not limits:
+    body = payload if isinstance(payload, dict) else {}
+    limits = limits_of(body)
+    summary = credits_summary(body, limits)
+    if not limits and not summary:
         raise Failed("no limits in the answer")
-    return Answer(limits)
+    return Answer(limits, summary=summary)
 
 
 if __name__ == "__main__":
