@@ -656,7 +656,6 @@ text = ""
 info = "{power-info}"
 
 [[module.buttons]]
-top = true
 items = [
   { text = "Logout", command = "swaymsg exit" },
   { text = "Lock", command = "swaylock" },
