@@ -1,0 +1,14 @@
+[Unit]
+Description=ThinkPad LEDs, power profiles and wake handling
+After=multi-user.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/thinkpad
+Restart=always
+RestartSec=1
+RuntimeDirectory=thinkpad
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=multi-user.target

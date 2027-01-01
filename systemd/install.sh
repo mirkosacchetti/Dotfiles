@@ -12,14 +12,11 @@ if [ "$EUID" -eq 0 ]; then
     exit 1
 fi
 
-# Install scripts
-echo "[1/5] Installing scripts to /usr/local/bin/..."
-sudo install -m 755 disable-leds.sh /usr/local/bin/
-sudo install -m 755 resuspend-if-lid-closed.sh /usr/local/bin/
-
-# Install systemd sleep hook
-echo "[2/5] Installing systemd sleep hook..."
-sudo install -m 755 thinkpad-sleep-hook /lib/systemd/system-sleep/
+# Install program and unit
+echo "[1/5] Installing thinkpad to /usr/local/bin/..."
+sudo install -m 755 thinkpad /usr/local/bin/
+echo "[2/5] Installing thinkpad.service..."
+sudo install -m 644 thinkpad.service /etc/systemd/system/
 
 # Install logind drop-in: lid handling is owned by sway (scripts/lid-eval.sh).
 # Reload, never restart: restarting logind invalidates the session every
@@ -47,18 +44,15 @@ for dev in /sys/devices/platform/PNP0C0E:00 /sys/bus/i2c/devices/i2c-SYNA8018:00
     fi
 done
 
-# Install and enable new service
-echo "[5/5] Installing and enabling thinkpad-system-setup.service..."
-sudo install -m 644 thinkpad-system-setup.service /etc/systemd/system/
+# Enable and start the new service
+echo "[5/5] Enabling and starting thinkpad.service..."
 sudo systemctl daemon-reload
-sudo rm -f /usr/local/bin/power-mode.sh /usr/local/bin/system-resume.sh
-sudo systemctl enable thinkpad-system-setup.service
-sudo systemctl start thinkpad-system-setup.service
+sudo systemctl enable --now thinkpad.service
 
 echo ""
 echo "=== Installation completed successfully! ==="
 echo ""
 echo "Service status:"
-sudo systemctl status thinkpad-system-setup.service --no-pager -l
+sudo systemctl status thinkpad.service --no-pager -l
 echo ""
 echo "Test with: sudo systemctl suspend"

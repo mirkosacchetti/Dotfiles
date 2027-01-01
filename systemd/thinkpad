@@ -1,0 +1,118 @@
+#!/bin/bash
+
+sys=${THINKPAD_SYS:-/sys}
+state=${RUNTIME_DIRECTORY:?}/charger
+LID_STATE=${LID_STATE:-/proc/acpi/button/lid/LID/state}
+delay=${RESUSPEND_DELAY:-10}
+upower=org.freedesktop.UPower
+path=/org/freedesktop/UPower
+
+leds_off() {
+    local led
+    for led in "$sys"/class/leds/{tpacpi::power,tpacpi::lid_logo_dot,platform::micmute}/brightness; do
+        if [[ -w $led ]]; then
+            echo 0 > "$led"
+        fi
+    done
+}
+
+power_mode() {
+    local result profile battery
+    if ! result=$(busctl --system get-property "$upower" "$path" "$upower" OnBattery); then
+        echo "Failed to read OnBattery" >&2
+        return
+    fi
+    case "$result" in
+        'b true')  profile=power-saver ;;
+        'b false') profile=balanced ;;
+        *) echo "Unexpected OnBattery value: $result" >&2; return ;;
+    esac
+
+    # Remember the charger state across restarts so manual profile choices survive.
+    battery=${result#b }
+    [[ -f $state && $(<"$state") == "$battery" ]] && return
+    if busctl --system set-property "$upower.PowerProfiles" "$path/PowerProfiles" \
+            "$upower.PowerProfiles" ActiveProfile s "$profile"; then
+        printf '%s\n' "$battery" > "$state"
+    else
+        echo "Failed to set ActiveProfile to $profile" >&2
+    fi
+}
+
+lid_closed() { [ -r "$LID_STATE" ] && grep -q closed "$LID_STATE"; }
+
+external_monitor() {
+    local s
+    for s in "$sys"/class/drm/card*-*/status; do
+        case "$s" in *eDP*|*LVDS*|*DSI*|*Writeback*) continue ;; esac
+        [ "$(cat "$s" 2>/dev/null)" = connected ] && return 0
+    done
+    return 1
+}
+
+# Why: the T14 Gen 5 AMD (BIOS 1.14) wakes itself 4-13 s after s2idle entry in
+# about half of the cycles (EC/USB-C PD "connector change" event, followed by
+# "ucsi_acpi: GET_CONNECTOR_STATUS failed (-110)"), then stays on for hours in
+# the bag.
+check_lid() {
+    lid_closed || return
+    external_monitor && return
+
+    sleep "$delay" &
+    local timer=$!
+    trap 'kill "$timer" 2>/dev/null; exit' TERM
+    wait "$timer" || return
+    trap - TERM
+
+    if ! lid_closed; then
+        echo "lid opened within ${delay}s, staying awake"
+    elif external_monitor; then
+        echo "external monitor connected, staying awake"
+    else
+        echo "woke with lid closed and no external monitor: suspending again"
+        exec systemctl suspend
+    fi
+}
+
+cancel_check() {
+    # A completed check's PID may have been reused since the last wake.
+    if [[ -n $check ]] && jobs -pr | grep -qx "$check"; then
+        kill "$check" 2>/dev/null
+        wait "$check" 2>/dev/null
+    fi
+    check=
+}
+
+# Both monitors share a pipe. Close it as soon as either exits.
+monitors() {
+    stdbuf -oL gdbus monitor --system --dest "$upower" --object-path "$path" &
+    local power=$!
+    stdbuf -oL gdbus monitor --system --dest org.freedesktop.login1 \
+        --object-path /org/freedesktop/login1 &
+    local login=$!
+    trap : TERM
+    wait -n
+    kill "$power" "$login" 2>/dev/null
+    wait
+}
+
+leds_off
+check=
+exec 3< <(monitors)
+watcher=$!
+trap 'cancel_check; kill "$watcher" 2>/dev/null; wait' EXIT
+
+# Startup and owner changes also print lines. Sample now even for queued signals.
+while IFS= read -r line <&3; do
+    case "$line" in
+        *'PrepareForSleep (false,)'*)
+            leds_off
+            cancel_check
+            check_lid &
+            check=$!
+            ;;
+        *'PrepareForSleep (true,)'*) cancel_check ;;
+    esac
+    power_mode
+done
+exit 1

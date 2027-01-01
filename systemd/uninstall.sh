@@ -12,31 +12,26 @@ if [ "$EUID" -eq 0 ]; then
 fi
 
 # Stop and disable service
-echo "[1/5] Stopping and disabling service..."
-sudo systemctl stop thinkpad-system-setup.service 2>/dev/null || true
-sudo systemctl disable thinkpad-system-setup.service 2>/dev/null || true
-sudo rm -f /etc/systemd/system/thinkpad-system-setup.service
-
-# Remove systemd sleep hook
-echo "[2/5] Removing systemd sleep hook..."
-sudo rm -f /lib/systemd/system-sleep/thinkpad-sleep-hook
+echo "[1/4] Stopping and disabling service..."
+sudo systemctl stop thinkpad.service 2>/dev/null || true
+sudo systemctl disable thinkpad.service 2>/dev/null || true
+sudo rm -f /etc/systemd/system/thinkpad.service
 
 # Remove logind lid drop-in (restores default lid-close suspend).
 # Reload, not restart: a restart drops the session sway holds its DRM and
 # input devices through, and kills the running desktop. See install.sh.
-echo "[3/5] Removing logind lid drop-in..."
+echo "[2/4] Removing logind lid drop-in..."
 sudo rm -f /etc/systemd/logind.conf.d/logind-lid.conf
 sudo systemctl reload systemd-logind
 
 # Remove udev wakeup rules
-echo "[4/5] Removing udev wakeup rules..."
+echo "[3/4] Removing udev wakeup rules..."
 sudo rm -f /etc/udev/rules.d/99-thinkpad-wakeup.rules
 sudo udevadm control --reload
 
-# Remove scripts
-echo "[5/5] Removing scripts..."
-sudo rm -f /usr/local/bin/disable-leds.sh
-sudo rm -f /usr/local/bin/resuspend-if-lid-closed.sh
+# Remove program
+echo "[4/4] Removing thinkpad..."
+sudo rm -f /usr/local/bin/thinkpad
 
 sudo systemctl daemon-reload
 
