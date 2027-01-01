@@ -335,10 +335,9 @@ title = "{scratchpad.class|if:Scratchpad|or:Window}"
 side = "center"
 # only on the bar of the output that has the focus
 per_output = "sway.output"
-# the scratchpad's icon instead of the window's while a scratchpad window
-# has the focus
-text = "{scratchpad.class|if:󰄷|or:} {sway.title}"
-hide_when = " "
+# the icon and the name of the app that has the focus, never the title it gives
+icon = "sway.icons"
+text = "{sway.app}"
 max_chars = 60
 info = "{sway.info}"
 right = "$S/float-toggle.sh"
