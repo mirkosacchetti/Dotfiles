@@ -69,6 +69,7 @@ ddc_bus() {
             s=$(printf "$(printf '\\x%02x' "${e[@]:off+5:13}")" | tr -d '\n' | sed 's/ *$//')
             case ${e[off+3]} in 0xfc) mname=$s ;; 0xff) mserial=$s ;; esac
         done
+        [[ -n $mserial ]] || printf -v mserial '0x%08X' "$(( e[15] << 24 | e[14] << 16 | e[13] << 8 | e[12] ))"
         [[ $mname == "$2" && $mserial == "$3" ]] || continue
         # and it must speak DDC/CI: a valid reply to "get VCP 0x10"
         ddc_get "$bus" > /dev/null || continue
