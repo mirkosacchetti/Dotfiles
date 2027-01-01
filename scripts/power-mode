@@ -1,0 +1,30 @@
+#!/bin/bash
+
+state=${XDG_RUNTIME_DIR:?}/power-mode
+upower=org.freedesktop.UPower
+path=/org/freedesktop/UPower
+
+# Startup and owner changes also print lines. Always sample now, even for queued signals.
+stdbuf -oL gdbus monitor --system --dest "$upower" --object-path "$path" |
+while IFS= read -r _; do
+    if ! result=$(busctl --system get-property "$upower" "$path" "$upower" OnBattery); then
+        echo "Failed to read OnBattery" >&2
+        continue
+    fi
+    case "$result" in
+        'b true')  profile=power-saver ;;
+        'b false') profile=balanced ;;
+        *) echo "Unexpected OnBattery value: $result" >&2; continue ;;
+    esac
+
+    # Remember the charger state across restarts so manual profile choices survive.
+    battery=${result#b }
+    [[ -f $state && $(<"$state") == "$battery" ]] && continue
+    if busctl --system set-property "$upower.PowerProfiles" "$path/PowerProfiles" \
+            "$upower.PowerProfiles" ActiveProfile s "$profile"; then
+        printf '%s\n' "$battery" > "$state"
+    else
+        echo "Failed to set ActiveProfile to $profile" >&2
+    fi
+done
+exit 1

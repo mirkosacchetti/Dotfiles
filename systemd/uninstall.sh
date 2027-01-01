@@ -36,8 +36,6 @@ sudo udevadm control --reload
 # Remove scripts
 echo "[5/5] Removing scripts..."
 sudo rm -f /usr/local/bin/disable-leds.sh
-sudo rm -f /usr/local/bin/power-mode.sh
-sudo rm -f /usr/local/bin/system-resume.sh
 sudo rm -f /usr/local/bin/resuspend-if-lid-closed.sh
 
 sudo systemctl daemon-reload

@@ -1,10 +1,10 @@
 [Unit]
-Description=ThinkPad System Setup (LEDs and Power Profile)
+Description=ThinkPad System Setup (LEDs)
 After=multi-user.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/system-resume.sh
+ExecStart=-/usr/local/bin/disable-leds.sh
 RemainAfterExit=yes
 
 [Install]

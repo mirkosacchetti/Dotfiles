@@ -1,0 +1,10 @@
+[Unit]
+Description=Switch power profile when the charger connects or disconnects
+
+[Service]
+ExecStart=%h/Code/Dotfiles/scripts/power-mode
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
