@@ -3,6 +3,7 @@
 # operator-show [-v [WORDS]] O1..O10 NAME URL|COMMAND [ARG...]: opens a window there without switching to it, then sends
 #   one notification with a button that goes there: "NAME is ready in O3". -v has an open call say WORDS, or that sentence; WORDS are two or more.
 # operator-show show O1..O10 [TITLE]: brings the workspace into view, in front the window whose title contains TITLE.
+#   TITLE may also be from the NAME it was opened with here, or from its file: the title of an app can be its name alone.
 # operator-show show O1..O10 NAME URL|COMMAND [ARG...]: the same, and opens it first unless this command opened it already.
 # operator-show close O2..O10|CON_ID [TITLE]: see operator-close.
 set -euo pipefail
@@ -37,7 +38,7 @@ if [[ -n $show && $# -le 2 ]]; then
     window=
     if [[ -n ${2:-} ]]; then
         window=$(swaymsg -rt get_tree | jq -r --arg w "$workspace" --arg n "$2" 'first(.. | objects | select(.type? == "workspace" and .name == $w)
-            | .. | objects | select(.pid? and ((.name // "") | contains($n))) | .id) // empty')
+            | .. | objects | select(.pid? and (([.name // ""] + [.marks[] | select(startswith("_operator-name "))]) | any(contains($n)))) | .id) // empty')
         [[ -n $window ]] || { echo "no window with that title on $workspace" >&2; exit 1; }
     fi
     view "$workspace" "$window"
@@ -49,6 +50,9 @@ name=${2:?a name} && shift 2
 [[ $# -gt 0 ]] || { echo "nothing to open" >&2; exit 2; }
 # Sway hides a mark that begins with an underscore.
 mark=_operator-$(printf '%s\0' "$@" | sha256sum | cut -c1-16)
+last=${*: -1}
+# A mark stands on one window only: the time keeps two of one name apart.
+named="_operator-name $(tr -d '"\\\n' <<<"$name / ${last##*/}") $(date +%s%N)"
 if [[ -n $show ]]; then
     read -r on window < <(swaymsg -rt get_tree | jq -r --arg m "$mark" 'first(.. | objects | select(.type? == "workspace" and (.name | test("^O([1-9]|10)$")))
         | .name as $w | .. | objects | select(.pid? and (.marks | index($m))) | "\($w) \(.id)") // empty') || true
@@ -90,7 +94,7 @@ touch "$gate"
 for ((i=0; i<150; i++)); do
     window=$(jq -r --argjson old "$before" '. - $old | first // empty' <<<"$(windows)")
     if [[ -n $window ]]; then
-        swaymsg -q "[con_id=$window] mark --add $mark"
+        swaymsg -q "[con_id=$window] mark --add $mark; [con_id=$window] mark --add \"$named\""
         [[ -z $show ]] || { view "$workspace" "$window"; exit 0; }
         "$here/operator-output" || true
         "$here/operator-notify" "${voice[@]}" "$workspace" "$name is ready in $workspace"
