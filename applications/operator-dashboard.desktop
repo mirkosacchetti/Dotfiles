@@ -6,3 +6,4 @@ Icon=/home/m/Code/Dotfiles/applications/icons/dashboard.png
 Terminal=false
 Categories=Development;
 Keywords=Lintel;Dashboard;
+StartupWMClass=org.lintel.Dashboard

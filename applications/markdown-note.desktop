@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Note
+Exec=/home/m/.local/bin/markdown-reader --note
+Icon=/home/m/Code/Dotfiles/applications/icons/reader.png
+Terminal=false
+NoDisplay=true
