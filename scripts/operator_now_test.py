@@ -20,6 +20,11 @@ def ms(clock, days=0):
     return int(time.mktime(time.strptime(f"{today} {clock}", "%Y-%m-%d %H:%M"))) * 1000
 
 
+def unit(name, active="inactive", sub="dead", load="loaded", file="disabled"):
+    return (f"Id=lintel-{name}.service\nActiveState={active}\nSubState={sub}\n"
+            f"LoadState={load}\nUnitFileState={file}\n\n")
+
+
 class Now(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -29,6 +34,8 @@ class Now(unittest.TestCase):
         (self.data / "lintel-operator").mkdir(parents=True)
         (self.data / "lintel").mkdir()
         self.run.mkdir()
+        self.asked = self.run / "asked"
+        self.systemctl("")
         self.opened = []
         self.addCleanup(lambda: [db.close() for db in self.opened])
 
@@ -59,8 +66,14 @@ class Now(unittest.TestCase):
         (self.run / "lintel").mkdir(exist_ok=True)
         (self.run / "lintel" / f"{name}.sock").touch()
 
+    def systemctl(self, reply, end="exit 0"):
+        command = self.root / "systemctl"
+        command.write_text('#!/bin/sh\necho "$@" >> "$XDG_RUNTIME_DIR/asked"\n'
+                           f"printf '%s' '{reply}'\n{end}\n")
+        command.chmod(0o755)
+
     def start(self):
-        env = {**os.environ, "XDG_DATA_HOME": str(self.data), "XDG_RUNTIME_DIR": str(self.run)}
+        env = {**os.environ, "PATH": str(self.root), "XDG_DATA_HOME": str(self.data), "XDG_RUNTIME_DIR": str(self.run)}
         child = subprocess.Popen([sys.executable, "-IB", SCRIPT], env=env, stdout=subprocess.PIPE)
         os.set_blocking(child.stdout.fileno(), False)
         self.addCleanup(lambda: (child.stdout.close(), child.kill(), child.wait()))
@@ -94,6 +107,76 @@ class Now(unittest.TestCase):
         self.assertEqual(waits["rows"], [
             {"n": 3, "project": "door", "title": "Red or blue"}, {"n": 4, "project": "keys", "title": "Turn the key"}])
         self.assertEqual((waits["try"], [row["n"] for row in waits["newest"]]), (7, [16, 15, 14, 13, 12]))
+
+    def test_paused_projects_are_left_out_before_counting_and_taking_the_newest_five(self):
+        db = self.operator()
+        self.project("door", served=False)
+        self.project("bell", served=False)
+        folders = self.data / "lintel/folders"
+        folders.mkdir()
+        (folders / "keys").write_text(str(self.root))
+        db.execute("INSERT INTO needs VALUES (1, 'decide', 'door', 'Colour', 1, 'open')")
+        db.execute("INSERT INTO needs VALUES (2, 'do', 'keys', 'Count', 2, 'open')")
+        for n, name in enumerate(["general"] * 5 + ["keys", "door", "bell"], 3):
+            db.execute("INSERT INTO needs VALUES (?, 'try', ?, 'Look', ?, 'open')", (n, name, n))
+        self.systemctl(unit("door") + unit("keys", load="not-found", file="") + unit("bell", file="linked"), "exit 4")
+        waits = self.start()["waits"]
+        self.assertEqual((waits["count"], waits["rows"]), (0, []))
+        self.assertEqual((waits["try"], [row["n"] for row in waits["newest"]]), (5, [7, 6, 5, 4, 3]))
+        call, = self.asked.read_text().splitlines()
+        self.assertEqual(call.split()[:4], [
+            "--user", "show", "--all", "--property=Id,ActiveState,SubState,LoadState,UnitFileState"])
+        self.assertCountEqual(call.split()[4:], ["lintel-door.service", "lintel-keys.service", "lintel-bell.service"])
+
+    def test_enabled_failed_and_restarting_projects_still_wait(self):
+        db = self.operator()
+        for name in ("door", "keys", "bell", "lock"):
+            self.project(name, served=False)
+            db.execute("INSERT INTO needs VALUES (NULL, 'do', ?, 'Look', 1, 'open')", (name,))
+        self.systemctl(unit("door", file="enabled") + unit("keys", "failed", "failed")
+                       + unit("bell", "activating", "auto-restart") + unit("lock", load="masked", file="masked"))
+        waits = self.start()["waits"]
+        self.assertEqual([row["project"] for row in waits["rows"]], ["door", "keys", "bell"])
+
+    def test_only_open_points_of_lintel_projects_ask_systemctl(self):
+        db = self.operator()
+        for name in ("general", "Door", "done"):
+            self.project(name, served=False)
+        folders = self.data / "lintel/folders"
+        folders.mkdir()
+        (folders / "gone").write_text(str(self.root / "missing"))
+        db.execute("INSERT INTO needs VALUES (1, 'do', 'done', 'Look', 1, 'answered')")
+        for name in ("general", "", "Door", "gone", "lintel-book"):
+            db.execute("INSERT INTO needs VALUES (NULL, 'do', ?, 'Look', 1, 'open')", (name,))
+        self.assertEqual(self.start()["waits"]["count"], 5)
+        self.assertFalse(self.asked.exists())
+
+    def test_in_doubt_the_point_stays(self):
+        self.project("door", served=False)
+        self.operator().execute("INSERT INTO needs VALUES (1, 'do', 'door', 'Knock', 1, 'open')")
+        door = unit("door")
+        for reply, end in ((door, "exit 1"), (door, "exit 4"), (door, "exec /bin/sleep 10"),
+                           (door + "bad line", "exit 0"), ("SubState=dead\n" + door, "exit 0"),
+                           (door + unit("keys"), "exit 0"), (door + door, "exit 0")):
+            with self.subTest(reply=reply, end=end):
+                self.systemctl(reply, end)
+                self.assertEqual(self.start()["waits"]["count"], 1)
+                self.asked.unlink()
+        (self.root / "systemctl").unlink()
+        self.assertEqual(self.start()["waits"]["count"], 1)
+
+    def test_a_socket_brings_the_point_back_until_it_goes_again(self):
+        self.project("door", served=False)
+        (self.run / "lintel").mkdir()
+        self.operator().execute("INSERT INTO needs VALUES (1, 'do', 'door', 'Knock', 1, 'open')")
+        self.systemctl(unit("door"))
+        self.assertEqual(self.start()["waits"]["count"], 0)
+        self.systemctl(unit("door", "active", "running"))
+        self.serve("door")
+        self.assertEqual(self.next()["waits"]["count"], 1)
+        self.systemctl(unit("door"))
+        (self.run / "lintel/door.sock").unlink()
+        self.assertEqual(self.next()["waits"]["count"], 0)
 
     def test_a_running_job_has_its_project_its_first_line_and_its_time(self):
         db = self.operator()

@@ -7,9 +7,11 @@ what it says is new.
 import ctypes
 import json
 import os
+import re
 import select
 import sqlite3
 import struct
+import subprocess
 import time
 from pathlib import Path
 
@@ -20,6 +22,11 @@ SERVED = Path(os.environ["XDG_RUNTIME_DIR"]) / "lintel"
 FOLDERS = OPERATOR.parent, PROJECTS, SERVED
 GATHER = 0.3
 WORDS = 80
+PAUSED = {
+    "loaded": {"disabled", "linked", "linked-runtime", "static", "indirect", "generated", "transient"},
+    "masked": {"masked", "masked-runtime"},
+    "not-found": {"", "not-found"},
+}
 MODIFY, MOVED_FROM, MOVED_TO, CREATE, DELETE = 0x2, 0x40, 0x80, 0x100, 0x200
 GONE = 0x2000 | 0x4000 | 0x8000  # unmounted, more events than it holds, the watch is over
 MOVE_SELF, MASK_ADD = 0x800, 0x20000000
@@ -49,6 +56,47 @@ def ask(path, *questions):
         db.close()
 
 
+def project(name):
+    if not name or name == "general" or not re.fullmatch("[a-z0-9][a-z0-9_-]*", name):
+        return False
+    if (PROJECTS / f"{name}.db").is_file():
+        return True
+    try:
+        return os.path.isdir((PROJECTS / "folders" / name).read_bytes())
+    except OSError:
+        return False
+
+
+def paused(names):
+    wanted = {f"lintel-{name}.service": name for name in names if project(name)}
+    if not wanted:
+        return set()
+    args = ["systemctl", "--user", "show", "--all", "--property=Id,ActiveState,SubState,LoadState,UnitFileState", *wanted]
+    try:
+        reply = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=0.5)
+    except (OSError, subprocess.TimeoutExpired, UnicodeError):
+        return set()
+    if reply.returncode not in (0, 4):
+        return set()
+    found, missing = set(), False
+    for block in reply.stdout.strip().split("\n\n"):
+        fields = {}
+        for line in block.split("\n"):
+            key, sep, value = line.partition("=")
+            if not sep or key in fields:
+                return set()
+            fields[key] = value
+        name = wanted.pop(fields.get("Id"), None)
+        if not name:
+            return set()
+        load = fields.get("LoadState")
+        missing |= load == "not-found"
+        if fields.get("ActiveState") == "inactive" and fields.get("SubState") == "dead":
+            if fields.get("UnitFileState", "") in PAUSED.get(load, ()):
+                found.add(name)
+    return found if reply.returncode == 0 or missing else set()
+
+
 def operator():
     [[known]] = ask(OPERATOR, "SELECT count(*) AS research FROM pragma_table_info('jobs') WHERE name = 'research'")
     name = "iif(research AND about = '', 'research', iif(about = '', project, about))" if known["research"] else "iif(about = '', project, about)"
@@ -58,6 +106,9 @@ def operator():
         "SELECT n, project, title FROM needs WHERE state = 'open' AND kind = 'try' ORDER BY asked DESC, n DESC",
         f"SELECT n, {name} AS project, text, began FROM jobs WHERE state = 'running' ORDER BY n",
     )
+    hidden = paused({row["project"] for row in needs + tries})
+    needs = [row for row in needs if row["project"] not in hidden]
+    tries = [row for row in tries if row["project"] not in hidden]
     for job in jobs:
         job["text"] = first_line(job["text"])
     return {"count": len(needs), "rows": needs, "try": len(tries), "newest": tries[:5]}, jobs
@@ -88,6 +139,8 @@ class Now:
         if folder == OPERATOR.parent:
             self.stale |= {OPERATOR} if name.startswith(OPERATOR.name) else set()
         else:
+            if folder == SERVED and name.endswith(".sock"):
+                self.stale.add(OPERATOR)
             self.stale.add(PROJECTS / (name.removesuffix("-wal").removesuffix(".db").removesuffix(".sock") + ".db"))
 
     def everything(self):
