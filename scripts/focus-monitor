@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# focus-monitor next|prev: focuses the next window of the monitor that has the focus, through all its workspaces and round.
+set -euo pipefail
+case ${1:-} in next) step=1 ;; prev) step=-1 ;; *) echo "usage: focus-monitor next|prev" >&2; exit 2 ;; esac
+# Fast scrolling: one step at a time, each from where the last one ended.
+exec 9>"$XDG_RUNTIME_DIR/focus-monitor.lock"
+flock -w 1 9 || exit 0
+id=$(swaymsg -rt get_tree | jq -r --argjson step "$step" '
+    first(.nodes[] | select(any(.. | objects; .focused? == true))) as $monitor
+    | [$monitor | .. | objects | select(.pid?)] as $windows
+    | ($windows | map(.focused) | index(true)) as $on
+    | if ($windows | length) == 0 then empty
+      elif $on == null then $windows[0].id
+      elif ($windows | length) == 1 then empty
+      else $windows[($on + $step + ($windows | length)) % ($windows | length)].id end')
+[[ -z $id ]] || swaymsg -q "[con_id=$id] focus"
