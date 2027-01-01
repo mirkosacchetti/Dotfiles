@@ -28,25 +28,36 @@ alias gray 'sudo mount -t nfs 192.168.2.8:/media/grey /mnt/gray;cd /mnt/gray'
 alias claudio="claude --dangerously-skip-permissions"
 alias gcl="git clone --depth 1"
 
-# Set Environment Variables
-# NPM
-set -x NPM_PACKAGES $HOME/.npm-packages
-set -x PATH $PATH $NPM_PACKAGES/bin
-# Go
-set -x GOPATH $HOME/.go
-set -x PATH $PATH $GOPATH/bin
-# Cargo/Rustup
-set -x CARGO_HOME $HOME/.cargo
-set -x PATH $PATH $CARGO_HOME/bin
-set -x RUSTUP_HOME $HOME/.rustup
-set -x PATH $PATH $RUSTUP_HOME/bin
-# Local apps and Web apps
-set -x PATH $PATH $HOME/.local/bin
+begin
+    set -l conf (dirname (readlink -f (status filename)))/../environment.d/10-home.conf
+    if not test -f "$conf"; or not test -r "$conf"
+        set conf ~/.config/environment.d/10-home.conf
+    end
+    set -l paths $HOME/.local/bin $PATH
+    if test -f "$conf"; and test -r "$conf"
+        while read -l -d = key value
+            string match -qr '^[A-Z_][A-Z_0-9]*$' -- "$key"; or continue
+            set value (string replace -a '${HOME}' "$HOME" -- "$value" | string replace -a '${PATH}' "$PATH")
+            if test "$key" = PATH
+                set paths (string split : -- "$value")
+            else
+                set -gx $key "$value"
+            end
+        end < "$conf"
+    end
+
+    set -l unique
+    for dir in $paths
+        contains -- "$dir" $unique; or set -a unique "$dir"
+    end
+    set -gx PATH $unique
+end
+
 # Set Environment Variables for Linux or MacOS
 set os (uname)
 switch $os
     case Darwin
-        set -x PATH $PATH /opt/homebrew/bin
+        contains /opt/homebrew/bin $PATH; or set -gx PATH $PATH /opt/homebrew/bin
 end
 
 # Functions and Tools
@@ -118,8 +129,3 @@ function load_my_api_keys
         end
     end
 end
-
-
-
-# Added by Antigravity CLI installer
-set -gx PATH "/home/m/.local/bin" $PATH
