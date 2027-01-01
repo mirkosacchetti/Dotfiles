@@ -585,6 +585,7 @@ side = "right"
 title = "Brightness"
 text = "{brightness.text}"
 info = "{brightness.info}"
+value = "{brightness.level}%"
 middle = "$S/display.sh next"
 right = "$S/brightness.sh set 40%"
 scroll_up = "$S/brightness.sh set 5%+"
@@ -592,7 +593,7 @@ scroll_down = "$S/brightness.sh set 5%-"
 hints = [["M 2", "next screen"], ["R 3", "reset 40%"], ["⇅ 4/5", "level"]]
 
 [module.slider]
-label = "Level"
+label = "Brightness"
 value = "{brightness.level}"
 text = "{value}%"
 step = 5
