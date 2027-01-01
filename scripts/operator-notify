@@ -19,5 +19,5 @@ fi
 # A unit of its own waits for the press: a press on the text counts too, also later from the history.
 exec systemd-run --user --quiet --collect --expand-environment=no --unit "operator-notify-$(date +%s%N)" \
     bash -c 'pressed=$(notify-send -a Operator -u "$2" -r "$6" "${@:7}" --action=default=Open --action=go="Go to $3" -- "$4" "$5")
-        [[ -z $pressed ]] || exec "$1/operator-workspace" "$3"' \
+        [[ -z $pressed ]] || exec "$1/operator-workspace" "$3" --bare' \
     operator-notify "$(dirname "$(realpath "$0")")" "$urgency" "$1" "$2" "${3:-}" "$replaced" "${voice[@]}"

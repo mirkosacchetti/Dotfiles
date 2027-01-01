@@ -42,8 +42,6 @@ if [[ -n $show && $# -le 2 ]]; then
         [[ -n $window ]] || { echo "no window with that title on $workspace" >&2; exit 1; }
     fi
     view "$workspace" "$window"
-    [[ $workspace != O1 ]] || swaymsg -rt get_tree | jq -e 'any(.. | objects; .app_id? == "org.lintel.Dashboard")' >/dev/null ||
-        systemctl --user start lintel-dashboard-window.service
     exit 0
 fi
 name=${2:?a name} && shift 2

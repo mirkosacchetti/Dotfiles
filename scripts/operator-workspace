@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # operator-workspace O1..O10 [PAGE...]: goes to that workspace on the screen where it lives (operator-output).
-# O1 opens the dashboard when none is there, at PAGE (such as works, or rounds vi) when one is named.
+# O1 opens the dashboard when none is there, at PAGE (such as works, or rounds vi) when one is named. O1 --bare only goes there.
 set -euo pipefail
 
 [[ ${1:-} =~ ^O([1-9]|10)$ ]] || exit 2
+bare=
+[[ ${2:-} != --bare ]] || { bare=1; set -- "$1"; }
 page=("${@:2}")
 [[ ${page[*]-} =~ ^([A-Za-z0-9_]+[A-Za-z0-9_\ -]*)?$ ]] || exit 2
 workspace=$1
@@ -12,7 +14,7 @@ exec 9>"$XDG_RUNTIME_DIR/operator-workspace.lock"
 flock -w 6 9
 swaymsg -q "workspace --no-auto-back-and-forth $workspace"
 "$(dirname "$(realpath "$0")")/operator-output" || true
-[[ $workspace == O1 ]] || exit 0
+[[ $workspace == O1 && -z $bare ]] || exit 0
 
 dashboard() {
     swaymsg -rt get_tree | jq -e '[.. | objects | select(.app_id? == "org.lintel.Dashboard")] | length > 0' >/dev/null
