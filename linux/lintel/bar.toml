@@ -242,36 +242,6 @@ kind = "label"
 text = "{sway.mode}"
 hide_when = "default"
 
-[[module]]
-name = "pomodoro"
-screen = "main"
-kind = "time"
-title = "Pomodoro"
-text = "{pomodoro.text}"
-class = "{pomodoro.class}"
-hide_when = "󰔛"
-middle = "lintel-bar pomodoro skip"
-right = "lintel-bar pomodoro toggle"
-
-[[module]]
-name = "stopwatch"
-screen = "main"
-kind = "time"
-title = "Stopwatch"
-text = "{stopwatch.text}"
-class = "{stopwatch.class}"
-middle = "lintel-bar stopwatch lap"
-right = "lintel-bar stopwatch toggle"
-
-[[module]]
-name = "timer"
-screen = "main"
-kind = "time"
-title = "Timer"
-items = "timer.items"
-item_text = "󰔟 {text} {name}"
-item_right = "lintel-bar timer toggle {label|sh}"
-
 # the StatusNotifier icons (Telegram, blueman ...): left click activates
 # (or opens the menu when the item is only a menu), right click the menu,
 # middle click the secondary action, the wheel scrolls
@@ -315,6 +285,36 @@ hints = [["M 2", "next player"], ["R 3", "play / pause"], ["⇅ 4/5", "volume"]]
 
 [[module.buttons]]
 items = [{ text = "Next track", command = "playerctl next" }]
+
+[[module]]
+name = "pomodoro"
+screen = "main"
+kind = "time"
+title = "Pomodoro"
+text = "{pomodoro.text}"
+class = "{pomodoro.class}"
+hide_when = "󰔛"
+middle = "lintel-bar pomodoro skip"
+right = "lintel-bar pomodoro toggle"
+
+[[module]]
+name = "stopwatch"
+screen = "main"
+kind = "time"
+title = "Stopwatch"
+text = "{stopwatch.text}"
+class = "{stopwatch.class}"
+middle = "lintel-bar stopwatch lap"
+right = "lintel-bar stopwatch toggle"
+
+[[module]]
+name = "timer"
+screen = "main"
+kind = "time"
+title = "Timer"
+items = "timer.items"
+item_text = "󰔟 {text} {name}"
+item_right = "lintel-bar timer toggle {label|sh}"
 
 [[module]]
 name = "title"
