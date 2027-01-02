@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Cronometro
+Name=Stopwatch
 Comment=Label a run and record laps
 Exec=/home/m/.local/bin/lintel-bar stopwatch
 Icon=/home/m/Code/Dotfiles/applications/icons/stopwatch.png

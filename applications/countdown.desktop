@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Countdown
-Comment=Preview, start or restart a labelled countdown
-Exec=/home/m/.local/bin/lintel-bar countdown
+Name=Timer
+Comment=Preview, start or restart a labelled timer
+Exec=/home/m/.local/bin/lintel-bar timer
 Icon=/home/m/Code/Dotfiles/applications/icons/countdown.png
 Terminal=false
 Categories=Utility;

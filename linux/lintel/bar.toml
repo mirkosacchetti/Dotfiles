@@ -179,8 +179,8 @@ name = "pomodoro"
 kind = "pomodoro"
 
 [[source]]
-name = "countdown"
-kind = "countdown"
+name = "timer"
+kind = "timer"
 
 [[source]]
 name = "stopwatch"
@@ -264,13 +264,13 @@ middle = "lintel-bar stopwatch lap"
 right = "lintel-bar stopwatch toggle"
 
 [[module]]
-name = "countdown"
+name = "timer"
 screen = "main"
 kind = "time"
-title = "Countdown"
-items = "countdown.items"
-item_text = "󰔟 {text} {label}"
-item_right = "lintel-bar countdown toggle {label|sh}"
+title = "Timer"
+items = "timer.items"
+item_text = "󰔟 {text} {name}"
+item_right = "lintel-bar timer toggle {label|sh}"
 
 # the StatusNotifier icons (Telegram, blueman ...): left click activates
 # (or opens the menu when the item is only a menu), right click the menu,
