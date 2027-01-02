@@ -630,8 +630,8 @@ value = "{battery.capacity}%"
 class = "{battery.class}"
 
 # the date and time; the card carries the month's calendar (the old deca
-# window, rebuilt inside): ‹ and › or a scroll change the month, the month
-# name returns to today, q or Escape closes
+# window, rebuilt inside): ‹ and › or a scroll change the month, t returns
+# to today, q or Escape closes
 [[module]]
 name = "clock"
 screen = "main"
@@ -640,7 +640,7 @@ side = "right"
 title = "Calendar"
 text = "{clock.text}"
 info = "{clock.info}"
-hints = [["‹ ›", "month"], ["L 1", "today"]]
+hints = [["‹ ›", "month"], ["t", "today"]]
 # the days with an event of Mailer's calendar are marked, and the month's
 # events listed under the grid; a click on one opens it in Mailer
 events = "events"
