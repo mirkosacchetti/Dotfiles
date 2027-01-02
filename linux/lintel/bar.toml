@@ -245,7 +245,8 @@ hide_when = "default"
 [[module]]
 name = "pomodoro"
 screen = "main"
-kind = "label"
+kind = "time"
+title = "Pomodoro"
 text = "{pomodoro.text}"
 class = "{pomodoro.class}"
 hide_when = "󰔛"
@@ -255,34 +256,21 @@ right = "lintel-bar pomodoro toggle"
 [[module]]
 name = "stopwatch"
 screen = "main"
-title = "Cronometro"
+kind = "time"
+title = "Stopwatch"
 text = "{stopwatch.text}"
-info = "{stopwatch.info}"
 class = "{stopwatch.class}"
 middle = "lintel-bar stopwatch lap"
-right = "lintel-bar stopwatch stop-reset"
-hints = [["M 2", "lap"], ["R 3", "stop / reset"]]
-
-[[module.buttons]]
-label = "Session"
-from = "stopwatch.actions"
-command = "lintel-bar stopwatch {command|sh}"
-
-[module.rows]
-label = "Laps, latest first"
-items = "stopwatch.laps"
-max = 5
-title = "{name} · {split}"
-detail = "Total {total}"
-aside = "{timestamp}"
+right = "lintel-bar stopwatch toggle"
 
 [[module]]
 name = "countdown"
 screen = "main"
-kind = "list"
+kind = "time"
+title = "Countdown"
 items = "countdown.items"
 item_text = "󰔟 {text} {label}"
-item_right = "lintel-bar countdown stop {label|sh}"
+item_right = "lintel-bar countdown toggle {label|sh}"
 
 # the StatusNotifier icons (Telegram, blueman ...): left click activates
 # (or opens the menu when the item is only a menu), right click the menu,
